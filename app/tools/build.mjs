@@ -41,7 +41,7 @@ function entry(file, slug) {
   const html = toHtml(body, file);
   return { ...meta, slug, title: meta.title || slug, html, text: plain(html) };
 }
-function sheet(file, keep = () => true) {
+function sheet(file) {
   const { meta, body } = read(file);
   const groups = [];
   const strip = s => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*`]/g, '').replace(/\\\|/g, '|').trim();
@@ -49,10 +49,11 @@ function sheet(file, keep = () => true) {
     if (line.startsWith('## ')) groups.push({ title: line.slice(3).replace(/^\d+\.\s*/, '').trim(), keys: meta.type === 'keys', items: [] });
     else if (groups.length && /^\|/.test(line)) {
       const c = line.split(/(?<!\\)\|/).slice(1, -1).map(strip);
-      if (!/^:?-+:?$/.test(c[0]) && !/^(Term|Key|Name)$/.test(c[0])) groups.at(-1).items.push(c);
+      if (/^:?-+:?$/.test(c[0]) || /^(Term|Key|Name)$/.test(c[0])) continue;
+      groups.at(-1).items.push(c.length >= 4 ? { k: c[0], s: c[1], a: c[2], t: c[3] } : { k: c[0], a: c[1] });
     }
   }
-  return { groups: groups.filter(g => g.items.length && keep(g)) };
+  return { groups: groups.filter(g => g.items.length) };
 }
 function build() {
   const notes = list(at('content/notes')).filter(f => f.endsWith('.md')).map(f => entry(at('content/notes', f), f.slice(0, -3))).sort(byDate);
@@ -63,13 +64,14 @@ function build() {
     return { ...entry(path.join(dir, 'model.md'), d), image: image && web(path.join(dir, image)), model: glb && web(path.join(dir, glb)) };
   }).sort(byDate);
   const sheets = list(at('content/cheatsheet')).filter(f => f.endsWith('.md')).sort().map(f => sheet(at('content/cheatsheet', f)));
-  fs.writeFileSync(at('data.js'), 'window.SITE = ' + JSON.stringify({ notes, sheets, models }).replace(/</g, '\\u003c') + ';\n');
+  const phases = JSON.parse(fs.readFileSync(at('content/phases.json'), 'utf8'));
+  fs.writeFileSync(at('data.js'), 'window.SITE = ' + JSON.stringify({ notes, sheets, models, phases }).replace(/</g, '\\u003c') + ';\n');
   return `${notes.length} notes, ${sheets.reduce((n, s) => n + s.groups.reduce((a, g) => a + g.items.length, 0), 0)} cheat sheet entries, ${models.length} models`;
 }
 console.log('Built: ' + build());
 
 if (process.argv.includes('--serve')) {
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4' };
   const port = Number(process.env.PORT) || 4350, url = `http://127.0.0.1:${port}/`;
   const open = () => process.argv.includes('--no-open') || spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
   http.createServer((req, res) => {
