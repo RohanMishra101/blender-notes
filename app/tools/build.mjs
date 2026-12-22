@@ -71,7 +71,7 @@ function build() {
 console.log('Built: ' + build());
 
 if (process.argv.includes('--serve')) {
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.hdr': 'image/vnd.radiance', '.mp4': 'video/mp4' };
   const port = Number(process.env.PORT) || 4350, url = `http://127.0.0.1:${port}/`;
   const open = () => process.argv.includes('--no-open') || spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
   http.createServer((req, res) => {
