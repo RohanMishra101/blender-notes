@@ -73,11 +73,12 @@
   let near, engine; const live = new Map();
   const watch = els => { near ||= new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? wake(e.target) : sleep(e.target)), { rootMargin: '35% 0px' }); els.forEach(x => near.observe(x)); };
   function sleep(el) { const v = live.get(el); live.delete(el); v?.then(a => a?.dispose()); el.classList.remove('live'); }
+  const inFeed = el => data.models.length > 1 && !!el.closest('.feed');
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d }))
-      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); el.querySelector('.square').textContent = `1 square = ${len(a.square)}`; return a; })
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el) }))
+      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
       .catch(e => { console.warn(e); el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
   }

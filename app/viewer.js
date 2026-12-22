@@ -29,7 +29,7 @@ async function wireFrom(url, count) {
 }
 
 // model: { glb, wire, details, turn } or { cube: true }
-export async function mount(host, model, { mode = 'final', onready } = {}) {
+export async function mount(host, model, { mode = 'final', clickToZoom = false, onready } = {}) {
   const { renderer, env } = shared(), canvas = document.createElement('canvas'), paper = canvas.getContext('2d');
   canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it, plus and minus zoom.`);
@@ -106,8 +106,9 @@ export async function mount(host, model, { mode = 'final', onready } = {}) {
     angle: () => cam.a / RAD, level: () => cam.z
   };
 
-  const down = new Map(); let gap = 0;
-  on(canvas, 'pointerdown', e => { if (e.button) return; down.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); gap = 0; });
+  const down = new Map(); let gap = 0, armed = !clickToZoom;
+  on(canvas, 'pointerleave', () => { armed = !clickToZoom; });
+  on(canvas, 'pointerdown', e => { if (e.button) return; armed = true; down.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); gap = 0; });
   on(canvas, 'pointermove', e => {
     const p = down.get(e.pointerId); if (!p) return;
     const x = e.clientX - p[0], y = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]);
@@ -115,8 +116,8 @@ export async function mount(host, model, { mode = 'final', onready } = {}) {
     else turn(x * .0085, y * .0085);
   });
   for (const t of ['pointerup', 'pointercancel']) on(canvas, t, e => { down.delete(e.pointerId); gap = 0; });
-  // A plain wheel scrolls the page. Ctrl+wheel, a trackpad pinch, or full screen zooms.
-  on(canvas, 'wheel', e => { if (!e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .004)); }, { passive: false });
+  // The wheel zooms. In the Home feed it scrolls the page until the model is clicked, so scrolling never gets stuck.
+  on(canvas, 'wheel', e => { if (!armed && !e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0015)); }, { passive: false });
   on(canvas, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const s = 12 * RAD, k = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
