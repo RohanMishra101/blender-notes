@@ -152,7 +152,7 @@
       main.innerHTML = html || '<h1>Page not found</h1><p><a href="#/">Go to Home</a></p>';
     }
     document.querySelectorAll('[data-tab]').forEach(x => x.dataset.tab === tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
-    document.title = page === 'home' ? 'Low Poly Notes' : `${main.querySelector('h1')?.textContent} | Low Poly Notes`;
+    document.title = page === 'home' ? 'LowPoly' : `${main.querySelector('h1')?.textContent} | LowPoly`;
     if (page === 'home') { const back = history.state?.feed; feed(back?.rounds); if (back) { scrollTo({ top: back.y, behavior: 'instant' }); return true; } }
     if (page === 'notes' && a) toc();
     if (page === 'cheatsheet') { spy(); if (a) { const id = [a, b].filter(Boolean).join('/'), r = [...main.querySelectorAll('[data-group] .row')].find(x => x.dataset.row === id); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); return true; } } }

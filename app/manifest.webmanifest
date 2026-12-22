@@ -1,2 +1,2 @@
-{ "name": "Low Poly Notes", "short_name": "Low Poly", "start_url": "./", "display": "standalone", "background_color": "#1a1c20", "theme_color": "#1a1c20",
+{ "name": "LowPoly", "short_name": "LowPoly", "start_url": "./", "display": "standalone", "background_color": "#1a1c20", "theme_color": "#1a1c20",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

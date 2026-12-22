@@ -1,4 +1,4 @@
-# Low Poly Notes
+# LowPoly
 
 Learning notes, a cheat sheet, an interactive Blender keyboard and a model gallery. Plain HTML, CSS and JavaScript.
 
