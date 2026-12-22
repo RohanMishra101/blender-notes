@@ -1,0 +1,10 @@
+# Blender backups and temporary files
+*.blend[0-9]*
+*.blend@
+__pycache__/
+
+# Local settings and system files
+.claude/
+.env
+Thumbs.db
+desktop.ini
