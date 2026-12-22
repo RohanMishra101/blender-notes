@@ -1,6 +1,6 @@
 // Keeps the site readable offline: newest version when online, last saved copy when not.
 const CACHE = 'low-poly-notes';
-const CORE = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'keyboard.js', 'icon.svg', 'manifest.webmanifest', 'vendor/rubik.woff2'];
+const CORE = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'keyboard.js', 'viewer.js', 'vendor/three.min.js', 'icon.svg', 'manifest.webmanifest', 'vendor/rubik.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

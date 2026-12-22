@@ -99,7 +99,7 @@ window.Keyboard = (() => {
     for (const b of el.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === st.mode);
     const l = el.querySelector('[data-listen]');
     l.setAttribute('aria-pressed', st.listen);
-    l.innerHTML = st.listen ? 'Reading your keys <kbd>Esc</kbd>' : 'Read my keys';
+    l.innerHTML = st.listen ? 'Reading your keys. <kbd>Esc</kbd> to stop' : 'Read my keys';
     readout();
     if (!st.practice) list();
   }

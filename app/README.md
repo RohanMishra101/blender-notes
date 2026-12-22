@@ -5,29 +5,39 @@ Learning notes, a cheat sheet, an interactive Blender keyboard and a model galle
 ## Use it
 Double-click `open-notes.cmd`. Refresh the page after editing. It needs Node.js only on the PC where you write.
 
-## Home
-Home shows every folder in `content/models/`, newest `date` first, and starts again at the end. A model with a `.glb` stands on a coloured background and turns as you scroll. A model with only a picture fills the screen, so use a wide render.
-
 ## Site shortcuts
-`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `K` keyboard, `P` practice, `M` models, `T` light or dark, `?` help.
-On the Keyboard page your keys go to the keyboard until you press `Esc`.
+`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `M` models, `K` keyboard, `P` practice, `T` light or dark, `?` help.
+On the Keyboard page your keys go to the keyboard. Press `Esc` first, then `H`, `N`, `C` or `M`.
 
-## Add things
+## Add a model
+1. Save the file in its phase, in a folder of its own: `PHASES/phase-1-fundamentals/crate/crate.blend`. The file name becomes the name on the site.
+2. Put reference pictures beside it in `references/`, or in the project's `references/crate/`. They appear on the model's page. Only add pictures you may publish.
+3. Drop the `.blend` on `add-model.cmd`. It reads the size, topology, bevels, modifiers, materials, textures and UVs, and makes the 3D file and the cover. It never changes the `.blend`.
+4. Write what the file cannot tell in `content/models/crate/model.md`: `about`, `minutes`, `tools`, `shortcuts`, and the steps under "How I made it".
+
+Run step 3 again after changing the `.blend`. Your words in `model.md` stay. Objects hidden from render and collision meshes (`-col`, `-colonly`) are left out.
+
+| Field in `model.md` | Example |
+|---|---|
+| `shortcuts` | `I, Ctrl+R, Ctrl+B`, written as in the cheat sheet, so each one links to the keyboard |
+| `notes` | `real-world-scale`, the file names of the notes you used. The note links back to the model |
+| `turn` | `-30`, the starting angle in degrees |
+
+Home shows every model, newest `date` first, and starts again at the end.
+
+## Add other things
 | What | Where |
 |---|---|
 | Note | Copy `content/notes/_template.md` to a new name, such as `crate-bevels.md` |
 | Picture for a note | `content/images/`, then `![What it shows](../images/name.png)` |
-| Model | A folder in `content/models/`, such as `crate/`, with `model.md`, `cover.png` and `crate.glb` |
 | Cheat sheet entry | A table row in `content/cheatsheet/` |
 | Blender shortcut | A row in `content/cheatsheet/1-shortcuts.md`. It appears on the keyboard and in practice too |
-| Phase or prop list | `content/phases.json`. A prop counts as finished when `content/models/` has a folder with the same name, such as `crate` |
+| Phase or prop list | `content/phases.json` |
 
-Files starting with `_` are ignored. In `model.md`, copy the fields from `content/models/_template.md`. `turn` is the starting angle in degrees; leave it out if the front already looks right. A `cover.png` with a transparent background looks best with a `.glb`.
-
-Export models as `.glb` without Draco compression, so the 3D view also works offline. Leave out collision meshes (`-col`, `-colonly`), or they will be drawn over the model.
+Files starting with `_` are ignored.
 
 ## Publish
 Commit and push. GitHub rebuilds and publishes the site by itself.
 
 ## Libraries
-[model-viewer](https://modelviewer.dev) (Apache-2.0) in `vendor/`, [marked](https://marked.js.org) (MIT) in `tools/`. Font: [Rubik](https://fonts.google.com/specimen/Rubik) (OFL) in `vendor/`.
+[Three.js](https://threejs.org) (MIT) in `vendor/`, [marked](https://marked.js.org) (MIT) in `tools/`. Font: [Rubik](https://fonts.google.com/specimen/Rubik) (OFL) in `vendor/`.

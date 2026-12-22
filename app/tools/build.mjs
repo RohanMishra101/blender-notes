@@ -61,7 +61,11 @@ function build() {
     const dir = at('content/models', d), files = list(dir);
     const image = files.find(f => /^cover\.(webp|png|jpe?g)$/i.test(f)) || files.find(f => /\.(webp|png|jpe?g)$/i.test(f));
     const glb = files.find(f => f.endsWith('.glb'));
-    return { ...entry(path.join(dir, 'model.md'), d), image: image && web(path.join(dir, image)), model: glb && web(path.join(dir, glb)) };
+    const file = f => web(path.join(dir, f)), has = f => fs.existsSync(path.join(dir, f));
+    const details = has('details.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'details.json'), 'utf8')) : undefined;
+    if (details) { delete details.warnings; details.textures = (details.textures || []).filter(t => has(t.file)).map(t => ({ ...t, file: file(t.file) })); if (details.uv?.file) details.uv.file = file(details.uv.file); }
+    const refs = list(path.join(dir, 'references')).filter(f => /\.(webp|png|jpe?g)$/i.test(f)).map(f => file('references/' + f));
+    return { ...entry(path.join(dir, 'model.md'), d), image: image && file(image), model: glb && file(glb), wire: has('wire.bin') ? file('wire.bin') : undefined, details, refs };
   }).sort(byDate);
   const sheets = list(at('content/cheatsheet')).filter(f => f.endsWith('.md')).sort().map(f => sheet(at('content/cheatsheet', f)));
   const phases = JSON.parse(fs.readFileSync(at('content/phases.json'), 'utf8'));
@@ -71,7 +75,7 @@ function build() {
 console.log('Built: ' + build());
 
 if (process.argv.includes('--serve')) {
-  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.hdr': 'image/vnd.radiance', '.mp4': 'video/mp4' };
+  const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.mp4': 'video/mp4' };
   const port = Number(process.env.PORT) || 4350, url = `http://127.0.0.1:${port}/`;
   const open = () => process.argv.includes('--no-open') || spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' });
   http.createServer((req, res) => {
