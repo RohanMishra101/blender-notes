@@ -6,7 +6,7 @@ Learning notes, a cheat sheet, an interactive Blender keyboard and a model galle
 Double-click `open-notes.cmd`. Refresh the page after editing. It needs Node.js only on the PC where you write.
 
 ## Site shortcuts
-`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `M` models, `K` keyboard, `P` practice, `T` light or dark, `?` help.
+`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `M` models, `K` keyboard, `P` practice, `1` `2` `3` finished, clay or topology, `T` light or dark, `?` help.
 On the Keyboard page your keys go to the keyboard. Press `Esc` first, then `H`, `N`, `C` or `M`.
 
 ## Add a model

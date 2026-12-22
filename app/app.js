@@ -53,7 +53,7 @@
 
   const can3d = m => (m.model || m.cube) && location.protocol !== 'file:';
   const stage = m => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}">` : ''}
-      ${can3d(m) ? `<div class="modes seg" role="group" aria-label="Show as">${[['final', 'Finished'], ['clay', 'Clay'], ['topology', 'Topology']].map(([id, t]) => `<button type="button" data-mode3d="${id}" aria-pressed="${id === 'final'}">${t}</button>`).join('')}</div>
+      ${can3d(m) ? `<div class="modes seg" role="group" aria-label="Show as">${[['final', 'Finished'], ['clay', 'Clay'], ['topology', 'Topology']].map(([id, t], i) => `<button type="button" data-mode3d="${id}" aria-pressed="${id === 'final'}" aria-keyshortcuts="${i + 1}">${t}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('')}</div>
       <div class="zoom">${[['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out'], ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
       <p class="square"></p>` : m.model ? '<p class="square">Open the site with open-notes.cmd to see this in 3D.</p>' : ''}</div>`;
 
@@ -73,6 +73,8 @@
   let near, engine; const live = new Map();
   const watch = els => { near ||= new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? wake(e.target) : sleep(e.target)), { rootMargin: '35% 0px' }); els.forEach(x => near.observe(x)); };
   function sleep(el) { const v = live.get(el); live.delete(el); v?.then(a => a?.dispose()); el.classList.remove('live'); }
+  // Keys 1, 2 and 3 act on the 3D view nearest the middle of the screen.
+  const midView = () => { const off = v => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); }; return [...main.querySelectorAll('[data-view]')].sort((a, b) => off(a) - off(b))[0]; };
   const inFeed = el => data.models.length > 1 && !!el.closest('.feed');
   function wake(el) {
     if (live.has(el)) return;
@@ -224,7 +226,7 @@
   function choose(i) { const r = results[i]; if (!r) return; find.close(); visit(r.href); }
   function openFind() { if (find.open) return; $('#help').close(); q.value = ''; search(); find.showModal(); q.focus(); }
   q.addEventListener('input', search);
-  q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } else if (e.key === 'Enter') { e.preventDefault(); choose(at); } });
+  q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } else if (e.key === 'Enter') { e.preventDefault(); choose(at); } else if (e.key === 'Escape') { e.preventDefault(); find.close(); } });
   hits.addEventListener('click', e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); });
   for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 
@@ -245,6 +247,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey || !single.checked) return;
     const to = { h: '#/', n: '#/notes', c: '#/cheatsheet', k: '#/keyboard', p: '#/practice', m: '#/models' }[e.key.toLowerCase()];
     if (to) { e.preventDefault(); visit(to); }
+    else if (/^[123]$/.test(e.key)) midView()?.querySelectorAll('[data-mode3d]')[e.key - 1].click();
     else if (e.key === '/') { e.preventDefault(); openFind(); }
     else if (e.key === '?') actions.help();
     else if (e.key.toLowerCase() === 't') theme();

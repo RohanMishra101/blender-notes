@@ -40,6 +40,7 @@ main{max-width:88rem;margin-inline:auto;padding:var(--pad) var(--pad) 4rem;min-w
 /* 3D view: a Blender-like viewport */
 .view{position:relative;overflow:hidden;background:var(--stage);color:var(--fg)}
 .view>img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.view canvas{touch-action:pan-y;cursor:grab}.view canvas:active{cursor:grabbing}.view canvas:focus-visible{outline-offset:-4px}.live>img{visibility:hidden}
+.modes kbd{margin-left:.5rem;font-size:.72rem;color:var(--muted)}.modes [aria-pressed=true] kbd{background:none;border-color:currentColor;color:inherit}@media (hover:none),(max-width:48rem){.modes kbd{display:none}}
 .view .modes,.zoom,.square{position:absolute;z-index:1}.modes{top:1rem;left:1rem}.zoom{top:1rem;right:1rem;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .zoom button{width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:var(--muted)}.zoom button:hover{background:var(--raise);color:var(--fg)}.zoom button+button{border-top:1px solid var(--line)}.zoom button:focus-visible{outline-offset:-3px}.zoom .i{width:1.15rem;height:1.15rem}
 .square{left:1rem;bottom:.9rem;margin:0;font-size:.88rem;pointer-events:none}.square:empty{display:none}.hint{margin-left:1.25rem;color:var(--muted)}@media (hover:none){.hint{display:none}}
