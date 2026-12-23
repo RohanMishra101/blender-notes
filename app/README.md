@@ -6,7 +6,7 @@ Learning notes, a cheat sheet, an interactive Blender keyboard and a model galle
 Double-click `open-notes.cmd`. Refresh the page after editing. It needs Node.js only on the PC where you write.
 
 ## Site shortcuts
-`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `M` models, `K` keyboard, `P` practice, `1` `2` `3` finished, clay or topology, `T` light or dark, `?` help. In a book, `←` and `→` turn the page.
+`/` or `Ctrl+K` search, `H` home, `N` notes, `C` cheat sheet, `M` models, `K` keyboard, `P` practice, `1` `2` `3` finished, clay or topology, `T` light or dark, `?` help.
 On the Keyboard page your keys go to the keyboard. Press `Esc` first, then `H`, `N`, `C` or `M`.
 
 ## Add a model
@@ -26,13 +26,12 @@ Run step 3 again after changing the `.blend`. Your words in `model.md` stay. Obj
 
 Home shows every model, newest `date` first, and starts again at the end.
 
-## The book on a model's page
-Each model opens as a book: cover, 3D view, contents, the story, then the details. It is made from `model.md` by itself.
+## A model's page
+The model is on top and moves to the side as you scroll. Then comes the story from `model.md`, with text and pictures side by side, and the details as cards.
 
-- Put a picture under a step and that step gets its own page. Steps without pictures stay together as text.
+- Put a picture under a step and it appears beside that step's text.
 - Put several pictures under one step and they play one after another, like stop motion. Render them from the same camera. The text in `[ ]` is the caption.
-- Add `"drawing"` after the path of a line drawing on paper, so only the ink shows on the page.
-- `cover: #1f4d63` in `model.md` sets the cover color.
+- Add `"drawing"` after the path of a line drawing on paper, so only the ink shows.
 
 ```
 2. **Front frame.** Each board is its own box.
@@ -56,4 +55,4 @@ Files starting with `_` are ignored.
 Commit and push. GitHub rebuilds and publishes the site by itself.
 
 ## Libraries
-[Three.js](https://threejs.org) (MIT) in `vendor/`, [marked](https://marked.js.org) (MIT) in `tools/`. Fonts: [Rubik](https://fonts.google.com/specimen/Rubik) and [Vollkorn](https://fonts.google.com/specimen/Vollkorn) (OFL) in `vendor/`.
+[Three.js](https://threejs.org) (MIT) in `vendor/`, [marked](https://marked.js.org) (MIT) in `tools/`. Font: [Rubik](https://fonts.google.com/specimen/Rubik) (OFL) in `vendor/`.

@@ -1,4 +1,4 @@
-"""Pictures of the crate being built, for its book on the site.
+"""Pictures of the crate being built, for its page on the site.
 blender -b models/crate/crate.blend --python models/crate/making_of/render_stages.py
 Every picture uses the site's camera angle, so one can turn into the next. The .blend is not saved."""
 import bpy, math, os, re

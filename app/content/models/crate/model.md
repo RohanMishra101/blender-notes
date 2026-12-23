@@ -26,7 +26,7 @@ tags: hard surface, wood, stylized, bevel, UV, texture
 6. **One object.** The parts were joined and the faces hidden inside the wood deleted.
    ![75 separate parts](stages/join-1.webp) ![Moving together](stages/join-2.webp) ![Almost closed](stages/join-3.webp) ![One object](stages/join-4.webp)
 7. **UVs.** Each board is laid flat as one long strip, so the wood grain runs along it.
-   ![Every board laid flat](stages/uv-layout.webp) ![The checker test: squares stay square](stages/checker.webp)
+   ![The checker test: squares stay square](stages/checker.webp) ![The UV layout: every board cut and laid flat](stages/uv-layout.webp)
 8. **Textures.** A script written by Claude drew the grain and knots. Blender baked them into three images: color, normal, and roughness with metallic.
    ![Plain colors](stages/planks-3.webp) ![With the three images](stages/painted.webp)
 
