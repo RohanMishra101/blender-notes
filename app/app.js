@@ -43,7 +43,7 @@
   const faces = d => [[d.mesh.quads, 'quad'], [d.mesh.triangles, 'triangle'], [d.mesh.ngons, 'n‑gon']].filter(x => x[0]).map(x => `${x[0].toLocaleString()} ${x[1]}${x[0] === 1 ? '' : 's'}`).join(', ');
   const mods = d => d.objects.flatMap(o => o.modifiers.map(x => ({ ...x, on: o.name })));
   const byHand = m => csv(m.shortcuts).some(k => /^Ctrl\+(Shift\+)?B$/.test(k));
-  const bevel = m => { const b = mods(m.details).filter(x => x.type === 'BEVEL'); return [b.length && `Yes, with ${plural(b.length, 'modifier')}`, byHand(m) && `${b.length ? 'and by hand' : 'Yes, by hand'} with Ctrl+B`].filter(Boolean).join(' ') || (m.shortcuts ? 'No' : 'No bevel modifier'); };
+  const bevel = m => { if (m.bevels) return esc(m.bevels); const b = mods(m.details).filter(x => x.type === 'BEVEL'); return [b.length && `Yes, with ${plural(b.length, 'modifier')}`, byHand(m) && `${b.length ? 'and by hand' : 'Yes, by hand'} with Ctrl+B`].filter(Boolean).join(' ') || (m.shortcuts ? 'No' : 'No bevel modifier'); };
   const dl = rows => `<dl class="facts">${rows.filter(x => x[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
   const chips = m => `<ul class="chips">${uses(m).map(u => `<li>${u.href ? `<a href="${u.href}" title="${esc(u.a)}">${K.kbd(u.k)}</a>` : K.kbd(u.k)}</li>`).join('')}</ul>`;
 
@@ -52,7 +52,7 @@
   const find3d = id => id ? data.models.find(m => m.slug === id) : CUBE;
 
   const can3d = m => (m.model || m.cube) && location.protocol !== 'file:';
-  const stage = m => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}">` : ''}
+  const stage = m => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" decoding="async">` : ''}
       ${can3d(m) ? `<div class="modes seg" role="group" aria-label="Show as">${[['final', 'Finished'], ['clay', 'Clay'], ['topology', 'Topology']].map(([id, t], i) => `<button type="button" data-mode3d="${id}" aria-pressed="${id === 'final'}" aria-keyshortcuts="${i + 1}">${t}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('')}</div>
       <div class="zoom">${[['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out'], ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
       <p class="square"></p>` : m.model ? '<p class="square">Open the site with open-notes.cmd to see this in 3D.</p>' : ''}</div>`;
@@ -70,12 +70,15 @@
   const home = () => `<h1 class="sr">My models</h1><div class="feed" role="feed" aria-label="My models"></div>`;
 
   // Only views near the screen are live 3D. The rest are pictures, so a long scroll stays light.
-  let near, engine; const live = new Map();
-  const watch = els => { near ||= new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? wake(e.target) : sleep(e.target)), { rootMargin: '35% 0px' }); els.forEach(x => near.observe(x)); };
+  // Models start when scrolling pauses, so a fast swipe stays smooth and downloads nothing it only passes.
+  let near, engine, moved = -1e9, pause; const live = new Map(), wanted = new Set();
+  const watch = els => { near ||= new IntersectionObserver(es => { es.forEach(e => e.isIntersecting ? wanted.add(e.target) : (wanted.delete(e.target), sleep(e.target))); settle(); }, { rootMargin: '35% 0px' }); els.forEach(x => near.observe(x)); };
+  function settle() { clearTimeout(pause); const left = moved + 140 - performance.now(); if (left > 0) pause = setTimeout(settle, left); else { wanted.forEach(wake); wanted.clear(); } }
+  addEventListener('viewlost', () => { const els = [...live.keys()]; els.forEach(sleep); els.forEach(x => wanted.add(x)); settle(); });
   function sleep(el) { const v = live.get(el); live.delete(el); v?.then(a => a?.dispose()); el.classList.remove('live'); }
   // Keys 1, 2 and 3 act on the 3D view nearest the middle of the screen.
   const midView = () => { const off = v => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); }; return [...main.querySelectorAll('[data-view]')].sort((a, b) => off(a) - off(b))[0]; };
-  const inFeed = el => data.models.length > 1 && !!el.closest('.feed');
+  const inFeed = el => !!el.closest(data.models.length > 1 ? '.feed,.book' : '.book');
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
@@ -84,14 +87,16 @@
       .catch(e => { console.warn(e); el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
   }
-  function rest() { near?.disconnect(); near = null; [...live.keys()].forEach(sleep); }
+  function rest() { near?.disconnect(); near = null; clearTimeout(pause); wanted.clear(); [...live.keys()].forEach(sleep); }
+  // One model at a time, so adding to the list never holds up a scroll.
   function more(f) {
-    const t = document.createElement('template'); t.innerHTML = (data.models.length ? data.models : [CUBE]).map(piece).join('');
-    const added = [...t.content.children]; f.append(...added); watch(added.map(x => x.querySelector('[data-view]')).filter(Boolean));
+    const list = data.models.length ? data.models : [CUBE], t = document.createElement('template'); t.innerHTML = piece(list[f.children.length % list.length]);
+    const added = t.content.firstElementChild, view = added.querySelector('[data-view]'); f.append(added); if (view) watch([view]);
   }
-  function feed(rounds = 1) { const f = $('.feed'); do more(f); while (--rounds > 0); scrolled(); }
+  function feed(count = 1) { const f = $('.feed'); do more(f); while (--count > 0); scrolled(); }
   let tick;
   function scrolled() { tick = 0; const f = $('.feed'); if (f && data.models.length > 1) while (f.getBoundingClientRect().bottom < innerHeight * 3) more(f); }
+  addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
   for (const ev of ['scroll', 'resize']) addEventListener(ev, () => tick ||= requestAnimationFrame(scrolled), { passive: true });
 
   function notes() {
@@ -138,23 +143,54 @@
       <section class="plan"><h2>What I plan to model</h2>${phaseList()}</section>`;
   }
   function model(m) {
-    const d = m.details, ns = notesOf(m), sec = (id, t, body) => body ? `<section id="d-${id}"><h2>${t}</h2>${body}</section>` : '';
+    const d = m.details, ns = notesOf(m), sec = (id, t, body) => body && { id, title: t, html: `<h2>${t}</h2>${body}` };
     const pics = (list, cls) => `<ul class="pics ${cls}">${list.map(x => `<li><a href="${esc(x.src)}" target="_blank" rel="noopener"><img src="${esc(x.src)}" alt="${esc(x.alt)}" loading="lazy"></a>${x.cap ? `<p><b>${esc(x.cap)}</b><small>${esc(x.sub)}</small></p>` : ''}</li>`).join('')}</ul>`;
     const checks = d?.checks && [d.checks.open && `${plural(d.checks.open, 'open edge')}`, d.checks.shared && `${plural(d.checks.shared, 'edge')} shared by more than two faces`, d.checks.loose && `${plural(d.checks.loose, 'loose edge')}`].filter(Boolean).join(', ');
     const ms = d ? mods(d) : [], groupsOf = Object.values(Object.groupBy?.(ms, x => x.name + x.text) || Object.fromEntries(ms.map((x, i) => [i, [x]])));
     const us = uses(m);
-    return `<a class="back" href="#/models">All models</a><div class="page-head"><div><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p></div></div>
-      <div class="detail">${stage(m)}<div class="sections">${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}
-      ${sec('size', 'Size', d && dl([['Width', len(d.size[0])], ['Depth', len(d.size[1])], ['Height', len(d.size[2])]]))}
-      ${sec('topology', 'Topology', d ? dl([['Faces', `${d.mesh.faces.toLocaleString()} (${faces(d)})`], ['Triangles in a game', num(tris(m))], ['Points', d.mesh.verts.toLocaleString()], ['Edges', d.mesh.edges.toLocaleString()], ['Separate parts', d.objects.length.toLocaleString()], ['Shading', d.smooth === 0 ? 'Flat' : d.smooth === 1 ? 'Smooth' : d.smooth != null && `${Math.round(d.smooth * 100)}% smooth faces, the rest flat`], ['To know', checks]]) : dl([['Triangles', num(tris(m))]]))}
-      ${sec('bevels', 'Bevels and modifiers', d && dl([['Bevels', bevel(m)]]) + (ms.length ? `<ul class="mods">${groupsOf.map(g => `<li><b>${esc(g[0].name)}</b><span>${esc(g[0].text)}</span><small>${g.length > 3 ? plural(g.length, 'part') : esc(g.map(x => x.on).join(', '))}</small></li>`).join('')}</ul>` : '<p class="meta">No modifiers.</p>'))}
-      ${sec('materials', 'Materials', d?.materials.filter(x => x.name !== 'No material').length ? `<ul class="mats">${d.materials.map(x => `<li><i ${x.color ? `style="background:${esc(x.color)}"` : 'class="img"'}></i><span><b>${esc(x.name)}</b><small>${esc([x.color || (x.color === null && 'color from a texture'), x.roughness != null && `roughness ${x.roughness}`, x.metallic ? `metallic ${x.metallic}` : ''].filter(Boolean).join(', '))}</small></span></li>`).join('')}</ul>` : d && '<p class="meta">No materials yet.</p>')}
-      ${sec('textures', 'Textures and UVs', d && (d.textures.length || d.uv?.file ? pics([...d.textures.map(t => ({ src: t.file, alt: `Texture ${t.name}`, cap: t.name, sub: `${t.use.join(', ')}, ${t.size.join(' × ')} px` })), ...(d.uv?.file ? [{ src: d.uv.file, alt: 'UV layout', cap: 'UV layout', sub: 'How the faces lie on the texture' }] : [])], 'square-pics') : '<p class="meta">No texture images.</p>'))}
-      ${sec('tools', 'Tools and shortcuts', (m.tools || us.length) && (m.tools ? `<p>${esc(m.tools)}</p>` : '') + (us.length ? `<ul class="used">${us.map(u => `<li>${u.href ? `<a href="${u.href}">` : '<span>'}<span>${esc(u.a || '')}</span><span class="combo">${K.kbd(u.k)}</span>${u.href ? '</a>' : '</span>'}</li>`).join('')}</ul>` : ''))}
-      ${m.text ? `<article class="prose">${m.html}</article>` : ''}
-      ${sec('notes', 'Notes', ns.length && noteList(ns))}
-      ${sec('refs', 'References', m.refs?.length && pics(m.refs.map((src, i) => ({ src, alt: `Reference picture ${i + 1}` })), ''))}
-      </div></div>`;
+    // Everything about the model as one book: the story first, one step to a page, then the facts.
+        const fig = ims => { const l = ims.length, img = (x, i) => `<img src="${esc(x.getAttribute('src'))}" alt="${esc(x.alt)}" loading="lazy" class="${i ? '' : 'on'} ${esc(x.title)}">`, all = ims.map(img).join('');
+      return `<figure class="fig"${l > 1 ? ` data-n="${l}"` : ''}>${l > 1 ? `<div class="reel">${all}</div>` : `<a class="reel" href="${esc(ims[0].getAttribute('src'))}" target="_blank" rel="noopener">${all}</a>`}<figcaption><span>${esc(ims[0].alt)}</span>${l > 1 ? `<button type="button" title="Play again" aria-label="Play again: ${esc(ims.map(x => x.alt).join(', '))}">${icon('reset')}</button>` : ''}</figcaption></figure>`; };
+    const doc = document.createElement('template'); doc.innerHTML = m.html;
+    let head = 'About', text = ''; const pages = [], after = [];
+    // Text after the last picture page runs on together, so a short chapter does not leave a page empty.
+    const spill = () => { if (text.trim()) pages.push({ flow: [{ id: slug(head), title: head, html: `<h2>${esc(head)}</h2>${text}` }], head: m.title }); text = ''; };
+    for (const e of [...doc.content.children]) {
+      if (e.matches('h2')) { spill(); head = e.textContent; continue; }
+      if (!e.matches('ol,ul') || !e.querySelector('li img')) { text += e.outerHTML; continue; }
+      spill();
+      [...e.children].forEach((li, i) => {
+        const ims = [...li.querySelectorAll('img')]; ims.forEach(x => x.remove());
+        const b = li.querySelector('strong'), t = b?.parentElement.firstElementChild === b ? b.textContent.replace(/[.:]$/, '') : ''; if (t) b.remove();
+        const n = e.matches('ol') ? `<span class="n">${i + 1}</span>` : '';
+        pages.push({ id: slug(`${head} ${i + 1}`), title: t || head, sub: true, chapter: head, head: esc(head), kind: 'step', html: `${ims.length ? fig(ims) : ''}<div class="words">${t || n ? `<h2>${n}<span>${esc(t)}</span></h2>` : ''}<p>${li.innerHTML.trim()}</p></div>` });
+      });
+    }
+    spill();
+    for (const p of pages) { const l = after.at(-1); if (p.flow && l?.flow) l.flow.push(...p.flow); else after.push(p); }
+    const facts = [
+      sec('topology', d ? 'Size and topology' : 'Topology', d ? dl([['Width', len(d.size[0])], ['Depth', len(d.size[1])], ['Height', len(d.size[2])], ['Faces', `${d.mesh.faces.toLocaleString()} (${faces(d)})`], ['Triangles in a game', num(tris(m))], ['Points', d.mesh.verts.toLocaleString()], ['Edges', d.mesh.edges.toLocaleString()], ['Separate parts', d.objects.length.toLocaleString()], ['Shading', d.smooth === 0 ? 'Flat' : d.smooth === 1 ? 'Smooth' : d.smooth != null && `${Math.round(d.smooth * 100)}% smooth faces, the rest flat`], ['To know', checks]]) : tris(m) && dl([['Triangles', num(tris(m))]])),
+      sec('bevels', 'Bevels and modifiers', d && dl([['Bevels', bevel(m)]]) + (ms.length ? `<ul class="mods">${groupsOf.map(g => `<li><b>${esc(g[0].name)}</b><span>${esc(g[0].text)}</span><small>${g.length > 3 ? plural(g.length, 'part') : esc(g.map(x => x.on).join(', '))}</small></li>`).join('')}</ul>` : '<p class="meta">No modifiers.</p>')),
+      sec('materials', 'Materials', d?.materials.filter(x => x.name !== 'No material').length ? `<ul class="mats">${d.materials.map(x => `<li><i ${x.color ? `style="background:${esc(x.color)}"` : 'class="img"'}></i><span><b>${esc(x.name)}</b><small>${esc([x.color || (x.color === null && 'color from a texture'), x.roughness != null && `roughness ${x.roughness}`, x.metallic ? `metallic ${x.metallic}` : ''].filter(Boolean).join(', '))}</small></span></li>`).join('')}</ul>` : d && '<p class="meta">No materials yet.</p>'),
+      sec('textures', 'Textures and UVs', d && (d.textures.length || d.uv?.file ? pics([...d.textures.map(t => ({ src: t.file, alt: `Texture ${t.name}`, cap: t.name.replace(/\.\w+$/, '').replace(/_/g, ' '), sub: `${t.use.join(', ')}, ${t.size.join(' × ')} px` })), ...(d.uv?.file ? [{ src: d.uv.file, alt: 'UV layout', cap: 'UV layout', sub: 'How the faces lie on the texture' }] : [])], 'square-pics') : '<p class="meta">No texture images.</p>')),
+      sec('tools', 'Tools and shortcuts', (m.tools || us.length) && (m.tools ? `<p>${esc(m.tools)}</p>` : '') + (us.length ? `<ul class="used">${us.map(u => `<li>${u.href ? `<a href="${u.href}">` : '<span>'}<span>${esc(u.a || '')}</span><span class="combo">${K.kbd(u.k)}</span>${u.href ? '</a>' : '</span>'}</li>`).join('')}</ul>` : '')),
+      sec('notes', 'Notes', ns.length && `<ul class="reads">${ns.map(n => `<li><a href="#/notes/${n.slug}">${esc(n.title)}</a><span>${esc(n.summary)}</span></li>`).join('')}</ul>`),
+      sec('refs', 'Reference drawings', m.refs?.length && pics(m.refs.map((src, i) => ({ src, alt: `Reference picture ${i + 1}` })), 'ref-pics'))
+    ].filter(Boolean);
+    const story = [...after, ...(facts.length ? [{ head: 'The details', flow: facts, short: true }] : [])], when = [info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', ');
+    let chapter = '';
+    const lines = story.flatMap(p => p.short ? [{ id: p.flow[0].id, title: p.head }] : p.flow ? p.flow.map(s => ({ ...s })) : [p]).map(s => { const top = s.sub && s.chapter !== chapter ? `<li class="ch">${esc(s.chapter)}</li>` : ''; chapter = s.chapter || ''; return `${top}<li${s.sub ? ' class="in"' : ''}><button type="button" data-go="${s.id}"><span>${esc(s.title)}</span><i></i><b data-to="${s.id}"></b></button></li>`; }).join('');
+    const others = data.models.filter(x => x !== m);
+    return {
+      color: m.cover, pattern: d?.uv?.file, plate: m.image,
+      items: [
+        { id: 'cover', kind: 'cover', html: `<p class="name">${esc(m.title)}</p>${m.image ? `<img src="${esc(m.image)}" alt="">` : ''}<p class="when">${esc(when)}</p>` },
+        ...(m.model || m.image ? [{ id: 'model', title: 'The model', kind: 'stage-page', html: stage(m) }] : []),
+        { id: 'contents', title: 'Contents', kind: 'opening', html: `<h2>${esc(m.title)}</h2>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}<ol class="contents">${lines}</ol>` },
+        ...story,
+        { id: 'end', title: 'The end', kind: 'ending', html: `<h2>The end</h2><p><button type="button" class="btn" data-go="cover">Close the book</button></p>${others.length ? `<h3>Read next</h3>${grid(others.slice(0, 2))}` : ''}` }
+      ]
+    };
   }
 
   // Router
@@ -162,7 +198,7 @@
     const hash = location.hash.replace(/^#\/?/, '');
     let parts; try { parts = hash.split('/').filter(Boolean).map(decodeURIComponent); } catch { parts = ['?']; }
     const [page = 'home', a, ...more] = parts, b = more.join('/');
-    K.unmount(); rest();
+    K.unmount(); window.Book.unmount(); rest();
     main.className = 'p-' + page.replace(/\W/g, '');
     let tab = page, html;
     if (page === 'keyboard' || page === 'practice') { tab = 'keyboard'; K.mount(main, a || store.get('mode', 'edit'), page === 'keyboard' ? b : '', page === 'practice'); if (a) store.set('mode', a); }
@@ -171,13 +207,14 @@
       if (page === 'home') html = home();
       else if (page === 'notes') html = a ? n && note(n) : notes();
       else if (page === 'cheatsheet') html = sheet();
-      else if (page === 'models') html = a ? m && model(m) : models();
+      else if (page === 'models') html = a ? m && `<h1 class="sr">${esc(m.title)}</h1><div class="book-page"></div>` : models();
       main.innerHTML = html || '<h1>Page not found</h1><p><a href="#/">Go to Home</a></p>';
     }
     document.querySelectorAll('[data-tab]').forEach(x => x.dataset.tab === tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
     document.title = page === 'home' ? 'LowPoly' : `${main.querySelector('h1')?.textContent} | LowPoly`;
-    if (page === 'home') { const back = history.state?.feed; feed(back?.rounds); if (back) { scrollTo({ top: back.y, behavior: 'instant' }); return true; } }
-    if (page === 'models' && a) watch(main.querySelectorAll('[data-view]'));
+    if (page === 'home') { const back = history.state?.feed; feed(back?.count); if (back) { scrollTo({ top: back.y, behavior: 'instant' }); return true; } }
+    const reading = page === 'models' && data.models.find(x => x.slug === a);
+    if (reading) { main.classList.add('p-book'); window.Book.mount(main.querySelector('.book-page'), { ...model(reading), at: b, onpage: id => history.replaceState(history.state, '', `#/models/${a}${id ? '/' + id : ''}`) }); watch(main.querySelectorAll('[data-view]')); }
     if (page === 'notes' && a) toc();
     if (page === 'cheatsheet') { spy(); if (a) { const id = [a, b].filter(Boolean).join('/'), r = [...main.querySelectorAll('[data-group] .row')].find(x => x.dataset.row === id); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); return true; } } }
   }
@@ -236,6 +273,12 @@
     try { localStorage.setItem('theme', root.dataset.theme); } catch {}
     live.forEach(v => v.then(a => a?.theme()));
   }
+  // iPhones cannot put a page element in full screen, so there the view covers the page instead.
+  function full(el) {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    else el.classList.toggle('full');
+  }
   const actions = { find: openFind, theme, help: () => $('#help').showModal() };
   const single = $('#single'); single.checked = store.get('single', true);
   single.addEventListener('change', () => store.set('single', single.checked));
@@ -244,17 +287,18 @@
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return openFind(); }
     if (document.querySelector('dialog[open]') || e.target.closest?.('input,select,textarea')) return;
     if (K.active() && K.keydown(e)) return;
+    if (window.Book.key(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || !single.checked) return;
     const to = { h: '#/', n: '#/notes', c: '#/cheatsheet', k: '#/keyboard', p: '#/practice', m: '#/models' }[e.key.toLowerCase()];
     if (to) { e.preventDefault(); visit(to); }
-    else if (/^[123]$/.test(e.key)) midView()?.querySelectorAll('[data-mode3d]')[e.key - 1].click();
+    else if (/^[123]$/.test(e.key)) { if (window.Book.active() && !window.Book.visible('model')) window.Book.go('model'); midView()?.querySelectorAll('[data-mode3d]')[e.key - 1].click(); }
     else if (e.key === '/') { e.preventDefault(); openFind(); }
     else if (e.key === '?') actions.help();
     else if (e.key.toLowerCase() === 't') theme();
   });
   document.addEventListener('click', e => {
     const t = e.target, on = s => t.closest(s);
-    if (on('.feed a') && data.models.length) history.replaceState({ feed: { y: scrollY, rounds: $('.feed').children.length / data.models.length } }, '');
+    if (on('.feed a') && data.models.length) history.replaceState({ feed: { y: scrollY, count: $('.feed').children.length } }, '');
     if (on('[data-do]')) actions[on('[data-do]').dataset.do]();
     else if (on('[data-pin]')) {
       const b = on('[data-pin]'), id = b.dataset.pin, p = pins(), was = p.includes(id);
@@ -265,7 +309,7 @@ const y = b.getBoundingClientRect().top, box = $('[data-pinned]'), inBox = box.c
     } else if (on('[data-jump]')) $('#s-' + on('[data-jump]').dataset.jump).scrollIntoView();
     else if (on('[data-h]')) main.querySelectorAll('.prose h2')[on('[data-h]').dataset.h].scrollIntoView();
     else if (on('[data-mode3d]')) { const b = on('[data-mode3d]'); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); live.get(b.closest('.view'))?.then(v => v?.mode(b.dataset.mode3d)); }
-    else if (on('[data-cam]')) { const el = on('.view'), k = on('[data-cam]').dataset.cam; if (k === 'full') document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.(); else live.get(el)?.then(v => k === 'reset' ? v?.reset() : v?.zoom(k === 'in' ? .8 : 1.25)); }
+    else if (on('[data-cam]')) { const el = on('.view'), k = on('[data-cam]').dataset.cam; if (k === 'full') full(el); else live.get(el)?.then(v => k === 'reset' ? v?.reset() : v?.zoom(k === 'in' ? .8 : 1.25)); }
     else { const a = on('a[href^="#/"]'); if (a && a.getAttribute('href') === (location.hash || '#/')) visit(a.getAttribute('href')); }
   });
   main.addEventListener('input', e => { if (e.target.matches('[data-sheet-q]')) filterSheet(); if (e.target.matches('[data-notes-q],[data-notes-phase],[data-notes-tag]')) filterNotes(); if (e.target.matches('[data-sheet-jump]')) $('#s-' + e.target.value).scrollIntoView(); });

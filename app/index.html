@@ -6,10 +6,13 @@
 <meta name="description" content="My notes, models and Blender shortcuts from learning stylized low-poly 3D.">
 <title>LowPoly</title>
 <link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#24272c">
 <link rel="manifest" href="manifest.webmanifest">
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preload" href="vendor/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<script>if(/^(#\/?|#\/models\/.+)?$/.test(location.hash))for(const f of['viewer.js','vendor/three.min.js']){const l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.append(l)}</script>
 </head>
 <body>
 <svg hidden>
@@ -58,6 +61,7 @@
     <div><dt><kbd>K</kbd></dt><dd>Keyboard</dd></div>
     <div><dt><kbd>P</kbd></dt><dd>Practice shortcuts</dd></div>
     <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Finished, Clay, Topology</dd></div>
+    <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Turn the page in a model's book</dd></div>
     <div><dt><kbd>T</kbd></dt><dd>Light or dark</dd></div>
     <div><dt><kbd>?</kbd></dt><dd>This list</dd></div>
   </dl>
@@ -67,6 +71,7 @@
 </dialog>
 <script src="data.js"></script>
 <script src="keyboard.js"></script>
+<script src="book.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

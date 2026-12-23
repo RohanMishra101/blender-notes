@@ -1,0 +1,89 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  0.656,
+  0.6581,
+  0.5887
+ ],
+ "mesh": {
+  "verts": 1121,
+  "edges": 1766,
+  "faces": 723,
+  "tris": 1542,
+  "quads": 645,
+  "triangles": 16,
+  "ngons": 62
+ },
+ "checks": {
+  "open": 544,
+  "shared": 0,
+  "loose": 0
+ },
+ "smooth": 0.0,
+ "objects": [
+  {
+   "name": "crate",
+   "size": [
+    0.656,
+    0.6581,
+    0.5887
+   ],
+   "faces": 723,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "crate_textured",
+   "color": null,
+   "roughness": null,
+   "metallic": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "crate_basecolor.png",
+   "use": [
+    "Base Color"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/crate-basecolor.webp"
+  },
+  {
+   "name": "crate_roughness_metallic.png",
+   "use": [
+    "Metallic",
+    "Roughness"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/crate-roughness-metallic.webp"
+  },
+  {
+   "name": "crate_normal.png",
+   "use": [
+    "Normal"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/crate-normal.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 1121,
+  "edges": 1766
+ },
+ "warnings": []
+}

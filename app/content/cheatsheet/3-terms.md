@@ -12,6 +12,7 @@ type: terms
 | **N-gon** | A face with 5+ sides. Fine on flat, non-deforming surfaces; bad on curved or deforming ones. |
 | **Mesh** | The whole collection of vertices, edges and faces. |
 | **Object** | A mesh (or light, camera, armature) placed in the scene with a transform. |
+| **Linked duplicate** | A copy that shares its mesh with the original (Alt+D). Edit one and both change. |
 | **Edit mode / Object mode** | Editing the mesh itself vs moving whole objects. |
 
 ## 2. Topology
@@ -44,6 +45,11 @@ type: terms
 | **Remesh / Quad remesh** | Rebuilding a mesh with even polygons (Blender's QuadriFlow, or add-ons). |
 | **Spin / Screw (lathe)** | Turning a profile around an axis to make bottles, bowls and plates. |
 | **Boolean** | Cutting or joining meshes with other meshes. |
+| **Bevel** | A thin slanted face that replaces a sharp edge, so it catches light. |
+| **Bevel segments** | How many faces the bevel has. 1 is flat and low poly; more makes it round. |
+| **Bevel weight** | A value from 0 to 1 on an edge. With Limit Method set to Weight, only weighted edges are beveled. |
+| **Inset** | A smaller copy of a face made inside its border (I). |
+| **Dissolve** | Removing an edge or point without leaving a hole. |
 | **Kitbashing** | Building new models from existing parts. |
 | **Modifier** | A non-destructive operation stacked on a mesh (Mirror, Bevel, Array...). |
 | **Non-destructive** | Changes you can still adjust or remove later. |
@@ -122,6 +128,8 @@ type: terms
 | **Culling** | Not drawing what the camera can't see. Backface culling hides the inside of faces. |
 | **Overdraw** | Drawing the same pixel several times (transparency). |
 | **Z-fighting** | Flickering when two faces overlap in the same place. |
+| **Intersecting parts** | Separate parts pushed into each other instead of being connected. Normal and fine for props. |
+| **Triangle budget** | The triangle limit you choose for a model before you start. |
 | **Lightmap** | Pre-baked lighting texture; needs a second, non-overlapping UV map. |
 | **glTF / GLB** | Modern open 3D format; best for Godot and web. GLB is the single-file version. |
 | **FBX** | Older industry format; standard for Unity and Unreal. |

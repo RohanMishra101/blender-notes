@@ -9,15 +9,19 @@ let gl;
 function shared() {
   if (gl) return gl;
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  // Phones drop the context in the background. Start again with a fresh one when that happens.
+  renderer.domElement.addEventListener('webglcontextlost', () => { gl = null; dispatchEvent(new Event('viewlost')); }, { once: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(new T.RoomEnvironment(), .04); pm.dispose();
   return gl = { renderer, env: env.texture };
 }
 
-// Each file is downloaded once per visit, however often its model comes round.
-const files = new Map();
+// The last few files stay in memory, so a model that comes round again is not downloaded again.
+const files = new Map(), KEEP = 16;
 function bytes(url) {
   if (!files.has(url)) files.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); }).catch(e => { files.delete(url); throw e; }));
+  else { const f = files.get(url); files.delete(url); files.set(url, f); }
+  if (files.size > KEEP) files.delete(files.keys().next().value);
   return files.get(url);
 }
 async function wireFrom(url, count) {
@@ -39,7 +43,7 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   const key = new T.DirectionalLight('#fff4e6', 2.6), rim = new T.DirectionalLight('#cfe2ff', .9);
   scene.add(key, key.target, rim);
 
-  let dead = false, queued = 0;
+  let dead = false, ready = false, queued = 0;
   const off = new AbortController(), on = (t, e, f, o = {}) => t.addEventListener(e, f, { signal: off.signal, ...o });
   const dispose = () => {
     if (dead) return; dead = true; off.abort(); sizer.disconnect(); cancelAnimationFrame(queued);
@@ -82,7 +86,8 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   const grid = new T.LineSegments(gg, new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })); grid.position.y = box.min.y - R * .002; scene.add(grid);
   const floor = new T.Mesh(new T.PlaneGeometry(R * 8, R * 8), new T.ShadowMaterial({ opacity: .32, depthWrite: false })); floor.rotation.x = -Math.PI / 2; floor.position.set(ball.center.x, box.min.y - R * .001, ball.center.z); floor.receiveShadow = true; scene.add(floor);
   key.position.copy(ball.center).add(new T.Vector3(-1.1, 1.9, 1.5).multiplyScalar(R * 2)); key.target.position.copy(ball.center); rim.position.copy(ball.center).add(new T.Vector3(2, 1, -2).multiplyScalar(R));
-  key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 4; key.shadow.normalBias = R * .01;
+  // Only the camera moves, so the shadow is drawn once and kept.
+  key.castShadow = true; key.shadow.autoUpdate = false; key.shadow.needsUpdate = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 4; key.shadow.normalBias = R * .01;
   Object.assign(key.shadow.camera, { left: -R * 1.6, right: R * 1.6, top: R * 1.6, bottom: -R * 1.6, near: R * .1, far: R * 10 });
 
   const draw = () => {
@@ -91,11 +96,12 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
     camera.position.set(Math.sin(cam.a) * Math.cos(cam.e), Math.sin(cam.e), Math.cos(cam.a) * Math.cos(cam.e)).multiplyScalar(d).add(ball.center);
     camera.up.copy(UP); camera.lookAt(ball.center); camera.near = Math.max(d - R * 6, R * .01); camera.far = d + R * 10; camera.updateProjectionMatrix();
     grid.visible = floor.visible = cam.e > -.02;
-    renderer.setSize(canvas.width, canvas.height, false); renderer.render(scene, camera);
+    const big = renderer.domElement; if (big.width !== canvas.width || big.height !== canvas.height) renderer.setSize(canvas.width, canvas.height, false);
+    renderer.render(scene, camera);
     paper.clearRect(0, 0, canvas.width, canvas.height); paper.drawImage(renderer.domElement, 0, 0);
   };
   const ask = () => { queued ||= requestAnimationFrame(draw); };
-  function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(devicePixelRatio, 2); canvas.width = w * k; canvas.height = h * k; camera.aspect = w / h; ask(); }
+  function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(devicePixelRatio, 2), W = Math.round(w * k), H = Math.round(h * k); if (canvas.width === W && canvas.height === H) return; canvas.width = W; canvas.height = H; camera.aspect = w / h; if (ready) { cancelAnimationFrame(queued); draw(); } }
   const turn = (x, y) => { cam.a -= x; cam.e = Math.max(-1.45, Math.min(1.5, cam.e + y)); ask(); };
   const api = {
     dispose, square: cell,
@@ -125,7 +131,11 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
     e.preventDefault();
   });
 
-  host.append(canvas); sizer.observe(host); size(); api.theme(); api.mode(mode); cancelAnimationFrame(queued); draw();
+  size(); api.theme(); api.mode(mode); cancelAnimationFrame(queued); queued = 0;
+  // Shaders are prepared in the background, so the page does not freeze. The picture stays until then.
+  await renderer.compileAsync(scene, camera).catch(() => {});
+  if (dead) return null;
+  ready = true; host.append(canvas); size(); sizer.observe(host); draw();
   onready?.(api);
   return api;
 }
