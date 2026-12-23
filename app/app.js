@@ -52,9 +52,9 @@
   const find3d = id => id ? data.models.find(m => m.slug === id) : CUBE;
 
   const can3d = m => (m.model || m.cube) && location.protocol !== 'file:';
-  const stage = m => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" decoding="async">` : ''}
+  const stage = (m, bare) => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" decoding="async">` : ''}
       ${can3d(m) ? `<div class="modes seg" role="group" aria-label="Show as">${[['final', 'Finished'], ['clay', 'Clay'], ['topology', 'Topology']].map(([id, t], i) => `<button type="button" data-mode3d="${id}" aria-pressed="${id === 'final'}" aria-keyshortcuts="${i + 1}">${t}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('')}</div>
-      <div class="zoom">${[['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out'], ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
+      <div class="zoom">${[...(bare ? [] : [['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out']]), ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
       <p class="square"></p>` : m.model ? '<p class="square">Open the site with open-notes.cmd to see this in 3D.</p>' : ''}</div>`;
 
   // Home: one model after another, newest first. The list starts again before you reach its end.
@@ -78,12 +78,12 @@
   function sleep(el) { const v = live.get(el); live.delete(el); v?.then(a => a?.dispose()); el.classList.remove('live'); }
   // Keys 1, 2 and 3 act on the 3D view nearest the middle of the screen.
   const midView = () => { const off = v => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); }; return [...main.querySelectorAll('[data-view]')].sort((a, b) => off(a) - off(b))[0]; };
-  const inFeed = el => !!el.closest(data.models.length > 1 ? '.feed,.story' : '.story');
+  const inFeed = el => data.models.length > 1 && !!el.closest('.feed');
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el) }))
-      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story') }))
+      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (!el.closest('.story')) el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
       .catch(e => { console.warn(e); el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
   }
@@ -170,7 +170,7 @@
       card('Shading', d.smooth === 0 ? 'Flat' : d.smooth === 1 ? 'Smooth' : d.smooth != null && `${Math.round(d.smooth * 100)}% smooth`, plural(d.objects.length, 'separate part')),
       card(mats.length > 1 ? 'Materials' : 'Material', mats.map(x => `${x.color ? `<i style="background:${esc(x.color)}"></i>` : ''}${esc(x.name.replace(/_/g, ' '))}`).join('<br>'), mats.length === 1 && mats[0].color === null ? 'Color from a texture' : '')
     ]) : cards([card('Triangles', num(tris(m)))]);
-    return `<div class="story"><div class="hero">${stage(m)}</div><div class="cols2"><div class="tale">
+    return `<div class="story"><div class="hero">${stage(m, true)}</div><div class="cols2"><div class="tale">
       <header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}</header>
       ${m.text ? `<article class="told">${doc.innerHTML}</article>` : ''}
       ${sec('The model in numbers', facts)}

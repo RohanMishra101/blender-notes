@@ -56,8 +56,8 @@ main.p-home{padding:0;max-width:none}
 
 /* Model page: the model on top, then the story beside it */
 main.p-story{max-width:none;padding:0 0 5rem}
-.hero{position:relative;height:calc(100svh - var(--nav) - 11.5rem);min-height:20rem;background:linear-gradient(var(--stage) 55%,var(--bg))}.hero .view{position:absolute;inset:0;z-index:3}.hero .moving{inset:auto;box-shadow:0 14px 34px -16px rgb(10 14 20/.55)}
-.hero .docked .zoom,.hero .docked .hint,.hero .docked .modes kbd{display:none}.hero .docked .modes{top:auto;bottom:.6rem;left:.6rem;right:.6rem}.hero .docked .modes>*{flex:1;justify-content:center;min-height:36px;padding:0 .4rem;font-size:.92rem}.hero .docked .square{display:none}
+.hero{position:relative;height:calc(100svh - var(--nav) - 11.5rem);min-height:20rem}.hero .view{background:none;position:absolute;inset:0;z-index:3}.hero .moving{inset:auto}.hero .view:fullscreen,.hero .view.full{background:var(--bg)}.hero .zoom{background:none;border:0}.hero .zoom button+button{border:0}.hero .zoom button{border-radius:var(--r)}
+.hero .docked .zoom,.hero .docked .modes kbd{display:none}.hero .docked .modes{top:auto;bottom:.6rem;left:.6rem;right:.6rem}.hero .docked .modes>*{flex:1;justify-content:center;min-height:36px;padding:0 .4rem;font-size:.92rem}
 .view.full{inset:0!important;width:auto!important}
 .cols2{display:grid;grid-template-columns:minmax(0,1fr) clamp(16rem,25vw,24rem);gap:clamp(1.75rem,4vw,4rem);max-width:96rem;margin:0 auto;padding:0 var(--pad)}
 .slot{position:sticky;top:calc(var(--nav) + 1.5rem);height:min(clamp(19rem,30vw,28rem),calc(100svh - var(--nav) - 3rem))}
@@ -163,7 +163,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   .piece{display:block;height:auto;min-height:0}.piece .view{height:min(68svh,34rem)}.side-info{border:0;border-top:1px solid var(--line);padding-bottom:2.25rem}
   .hero{height:58svh;min-height:17rem}.cols2{grid-template-columns:minmax(0,1fr)}.slot{display:none}.p-story{overflow-x:clip}
   .step,.step:nth-child(even){grid-template-columns:minmax(0,1fr);gap:.75rem}.step:nth-child(even) .fig{order:0}
-  .hero .docked .modes{display:none}.hero .docked{border:1px solid var(--line)}
+  .hero .docked .modes{display:none}.hero .docked{background:var(--panel);border:1px solid var(--line)}
   .find-foot{display:none}
   .zoom{top:auto;bottom:.75rem;right:.75rem;flex-direction:row}.zoom button+button{border-top:0;border-left:1px solid var(--line)}.modes{top:.75rem;left:.75rem}
 }

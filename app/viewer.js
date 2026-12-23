@@ -32,11 +32,12 @@ async function wireFrom(url, count) {
   return g;
 }
 
+// bare: only the model, with no floor, grid or zoom.
 // model: { glb, wire, details, turn } or { cube: true }
-export async function mount(host, model, { mode = 'final', clickToZoom = false, onready } = {}) {
+export async function mount(host, model, { mode = 'final', clickToZoom = false, bare = false, onready } = {}) {
   const { renderer, env } = shared(), canvas = document.createElement('canvas'), paper = canvas.getContext('2d');
   canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it, plus and minus zoom.`);
+  canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it${bare ? '' : ', plus and minus zoom'}.`);
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1), root = new T.Group();
   scene.add(root);
   scene.environment = env; scene.environmentIntensity = .55;
@@ -95,7 +96,7 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
     const d = R / Math.sin(FOV / 2 * RAD) * Math.max(1.1, 1.04 / camera.aspect) * cam.z;
     camera.position.set(Math.sin(cam.a) * Math.cos(cam.e), Math.sin(cam.e), Math.cos(cam.a) * Math.cos(cam.e)).multiplyScalar(d).add(ball.center);
     camera.up.copy(UP); camera.lookAt(ball.center); camera.near = Math.max(d - R * 6, R * .01); camera.far = d + R * 10; camera.updateProjectionMatrix();
-    grid.visible = floor.visible = cam.e > -.02;
+    grid.visible = floor.visible = !bare && cam.e > -.02;
     const big = renderer.domElement; if (big.width !== canvas.width || big.height !== canvas.height) renderer.setSize(canvas.width, canvas.height, false);
     renderer.render(scene, camera);
     paper.clearRect(0, 0, canvas.width, canvas.height); paper.drawImage(renderer.domElement, 0, 0);
@@ -105,7 +106,7 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   const turn = (x, y) => { cam.a -= x; cam.e = Math.max(-1.45, Math.min(1.5, cam.e + y)); ask(); };
   const api = {
     dispose, square: cell,
-    zoom(f) { cam.z = Math.max(.25, Math.min(2.5, cam.z * f)); ask(); },
+    zoom(f) { if (bare) return; cam.z = Math.max(.25, Math.min(2.5, cam.z * f)); ask(); },
     reset() { Object.assign(cam, home); ask(); },
     mode(m) { for (const o of meshes) o.material = m === 'final' ? o.userData.own : clay; lines.visible = m === 'topology'; ask(); },
     theme() { grid.material.color = new T.Color(css(host, '--grid')); ink.color = new T.Color(css(host, '--wire')); ask(); },
@@ -123,11 +124,11 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   });
   for (const t of ['pointerup', 'pointercancel']) on(canvas, t, e => { down.delete(e.pointerId); gap = 0; });
   // The wheel zooms. In the Home feed it scrolls the page until the model is clicked, so scrolling never gets stuck.
-  on(canvas, 'wheel', e => { if (!armed && !e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0015)); }, { passive: false });
+  on(canvas, 'wheel', e => { if (bare || !armed && !e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0015)); }, { passive: false });
   on(canvas, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const s = 12 * RAD, k = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
-    if (k) turn(...k); else if (e.key === '+' || e.key === '=') api.zoom(.85); else if (e.key === '-') api.zoom(1.18); else return;
+    if (k) turn(...k); else if (bare) return; else if (e.key === '+' || e.key === '=') api.zoom(.85); else if (e.key === '-') api.zoom(1.18); else return;
     e.preventDefault();
   });
 
