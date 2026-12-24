@@ -1,7 +1,7 @@
 // Keeps the site readable offline: newest version when online, last saved copy when not.
 // Files in vendor/ and pictures come from the saved copy first. Change the number after changing vendor/.
 const CACHE = 'low-poly-notes-4';
-const CORE = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'keyboard.js', 'viewer.js', 'vendor/three.min.js', 'icon.svg', 'manifest.webmanifest', 'vendor/rubik.woff2'];
+const CORE = ['./', 'index.html', 'style.css', 'data.js', 'app.js', 'keyboard.js', 'viewer.js', 'stages.js', 'vendor/three.min.js', 'icon.svg', 'manifest.webmanifest', 'vendor/rubik.woff2'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('low-poly-notes') && k !== CACHE) await caches.delete(k);

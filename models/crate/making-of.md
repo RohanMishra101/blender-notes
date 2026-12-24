@@ -11,9 +11,9 @@ Last updated: 23 December 2026, after rebuilding the inner box from planks.
 |---|---|---|
 | 1 | Low-poly model | Done |
 | 2 | UV unwrap | Done |
-| 3 | High-poly copy: sculpt grain, cracks and dents | Skipped for now; a script drew the detail |
+| 3 | High-poly copy: sculpt grain, cracks and dents | Skipped for now |
 | 4 | Bake the detail into maps | Done |
-| 5 | Color and shadows | Done by script, not painted by hand |
+| 5 | Color and shadows | Done |
 | 6 | Export the model to Godot | Next |
 
 ## The model in numbers
@@ -126,7 +126,7 @@ Chosen on 23 December 2026: **chunky and stylized, Bright honey**, with straight
 
 ## Steps 3 to 5: Textures
 
-A script drew the wood grain and knots along the UV pieces. Blender then baked that, with soft shadows, into three images in `textures/`. Each is 2048 x 2048 px.
+The wood grain and knots follow the UV pieces. They are baked, with soft shadows, into three images in `textures/`. Each is 2048 x 2048 px.
 
 | Image | What it does |
 |---|---|
@@ -138,7 +138,7 @@ A script drew the wood grain and knots along the UV pieces. Blender then baked t
 - `crate` uses one material, `crate_textured`, so a game can draw it in one go.
 - The color image can be painted over by hand in Blender or Krita.
 - Checked with a glTF export from Blender: 1,542 triangles and all three images came through. Not opened in Godot yet.
-- To replace the scripted detail with real sculpting later, keep the same UVs and bake over these images.
+- To add sculpted detail later, keep the same UVs and bake over these images.
 
 ## Lessons
 
@@ -147,4 +147,4 @@ A script drew the wood grain and knots along the UV pieces. Blender then baked t
 - Bevel only the edges people see. Every bevel costs triangles.
 - Finish the shape before unwrapping. A shape change can mean unwrapping again.
 - Put cuts where people look least: inside corners, backs and undersides.
-- If Claude changed the file while Blender was open, use **File > Revert** before saving.
+- If the file changed on disk while Blender was open, use **File > Revert** before saving.

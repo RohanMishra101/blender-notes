@@ -27,18 +27,22 @@ Run step 3 again after changing the `.blend`. Your words in `model.md` stay. Obj
 Home shows every model, newest `date` first, and starts again at the end.
 
 ## A model's page
-The model is on top and moves to the side as you scroll. Then comes the story from `model.md`, with text and pictures side by side, and the details as cards.
+The model stays in place while the text from `model.md` scrolls past, and changes form for each step. One scroll, swipe or arrow key goes to the next step. The details follow as cards.
 
-- Put a picture under a step and it appears beside that step's text.
-- Put several pictures under one step and they play one after another, like stop motion. Render them from the same camera. The text in `[ ]` is the caption.
-- Add `"drawing"` after the path of a line drawing on paper, so only the ink shows.
+- Every step that has a picture gets its own screen. The pictures show when 3D cannot run, or when the model has no `stages/stages.json`. Several pictures under one step play in a loop.
+- `stages/stages.json` says what the model does. `beats` has one entry per step, in the same order.
+- `stages/parts.glb` holds the separate parts. For the crate it comes from `models/crate/making_of/export_parts.py`, and the pictures from `render_stages.py`.
 
-```
-2. **Front frame.** Each board is its own box.
-   ![Bottom rail](stages/frame-1.webp) ![Two posts](stages/frame-2.webp)
-```
+| In a beat | Meaning |
+|---|---|
+| `turn`, `up`, `zoom`, `at`, `spin` | Camera: angles in degrees, distance (1 is normal), the point to look at, degrees per second |
+| `states` | The forms it goes through, once each time you reach the step. It stays in the last one. `every` is the seconds between them, and `hold` in a state sets its own |
+| `layer` | `parts`, `drawing`, `uv` or `final` |
+| `focus` | Names of parts, or of groups from `sets`. Everything else dims. `nails@up` means only those on top |
+| `out` | How far parts slide out of the model, by name or group. The first match counts, and `.*` is all the rest |
+| `mark`, `rims`, `unfold` | Color the parts in focus, light up the edges of the `rims` parts, lay the surface flat as UVs |
 
-The crate's build pictures come from `models/crate/making_of/render_stages.py`.
+At the top of the file, `skip` names parts that are never shown, `rims` the parts whose edges can light up, and `sideways` those that never move up or down. The camera moves back by itself when something would not fit on the screen. A `## Reference` section in `model.md` shows above the reference drawings.
 
 ## Add other things
 | What | Where |

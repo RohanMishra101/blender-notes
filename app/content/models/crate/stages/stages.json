@@ -1,0 +1,26 @@
+{
+ "sets": {
+  "frames": ["(front|back|right|left)_(top_rail|bottom_rail|rail|post_.*)", "top_rail", "corner_splinter"],
+  "planks": ["plank_.*", "crate_box"],
+  "braces": ["(front|back)_brace"],
+  "lid": ["lid_.*"],
+  "nails": ["nail_.*"]
+ },
+ "skip": "plain_box",
+ "rims": "frames braces lid",
+ "sideways": "(front|back|right|left)_.*",
+ "unfoldTurn": 0,
+ "intro": { "turn": 32, "states": [{ "layer": "final" }] },
+ "beats": [
+  { "turn": 32, "up": 14, "states": [{ "layer": "drawing" }] },
+  { "turn": 28, "up": 20, "zoom": 1.16, "states": [{ "focus": "frames", "out": { "frames": 0.3, "nails": 0.3 } }] },
+  { "turn": 40, "up": 24, "zoom": 1.3, "states": [{ "focus": "planks", "out": { "planks": 0, "nails": 0.72, ".*": 0.62 } }] },
+  { "turn": 22, "up": 12, "zoom": 1.08, "states": [{ "focus": "braces", "out": { "braces": 0.42 } }] },
+  { "turn": 34, "up": 30, "zoom": 1.16, "states": [{ "focus": "lid nails@up", "out": { "lid": 0.42, "nails@up": 0.42 } }] },
+  { "turn": 24, "up": 18, "zoom": 1.02, "states": [{ "focus": "nails", "mark": true, "out": { "nails": 0.2 } }] },
+  { "turn": 36, "up": 20, "zoom": 0.94, "states": [{ "focus": "frames braces lid", "rims": true }] },
+  { "turn": 40, "up": 20, "zoom": 1.42, "states": [{ "out": { "crate_box": 0, "planks": 0.34, "nails": 0.92, ".*": 0.7 } }] },
+  { "layer": "uv", "every": 1.5, "states": [{ "turn": 32 }, { "unfold": 1, "turn": 0, "up": 0 }] },
+  { "up": 16, "every": 1.5, "states": [{ "turn": 40 }, { "layer": "final", "turn": 24 }] }
+ ]
+}

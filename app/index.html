@@ -15,6 +15,8 @@
 <script>if(/^(#\/?|#\/models\/.+)?$/.test(location.hash))for(const f of['viewer.js','vendor/three.min.js']){const l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.append(l)}</script>
 </head>
 <body>
+<!-- Turns a drawing on paper into ink only: dark ink for light mode, light ink for dark mode. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .11  0 0 0 0 .125  0 0 0 0 .15  -.75 -.75 -.75 2 0"/></filter><filter id="ink-light" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .93  0 0 0 0 .94  0 0 0 0 .95  -.75 -.75 -.75 2 0"/></filter></svg>
 <svg hidden>
   <symbol id="i-models" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></symbol>
@@ -23,6 +25,11 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10a8 8 0 1 1-.4 4"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/></symbol>
 </svg>
@@ -49,6 +56,12 @@
   <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Search shortcuts, terms, notes, models" role="combobox" aria-expanded="true" aria-controls="hits" aria-autocomplete="list">
   <ul id="hits" role="listbox" aria-label="Results"></ul>
   <p class="find-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></p>
+</dialog>
+<dialog id="photo" aria-label="Picture">
+  <img alt=""><p aria-live="polite"></p>
+  <button type="button" data-turn="-1" aria-label="Previous picture"><svg class="i" aria-hidden="true"><use href="#i-prev"/></svg></button>
+  <button type="button" data-turn="1" aria-label="Next picture"><svg class="i" aria-hidden="true"><use href="#i-next"/></svg></button>
+  <button type="button" class="shut" aria-label="Close"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button>
 </dialog>
 <dialog id="help" aria-labelledby="help-t">
   <h2 id="help-t">Site shortcuts</h2>

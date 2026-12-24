@@ -52,9 +52,11 @@
   const find3d = id => id ? data.models.find(m => m.slug === id) : CUBE;
 
   const can3d = m => (m.model || m.cube) && location.protocol !== 'file:';
+  // A model with stages changes form as you read. Without 3D the steps show their pictures instead.
+  const staged = m => m.stages && can3d(m) && !m.flat;
   const stage = (m, bare) => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" decoding="async">` : ''}
       ${can3d(m) ? `<div class="modes seg" role="group" aria-label="Show as">${[['final', 'Finished'], ['clay', 'Clay'], ['topology', 'Topology']].map(([id, t], i) => `<button type="button" data-mode3d="${id}" aria-pressed="${id === 'final'}" aria-keyshortcuts="${i + 1}">${t}<kbd aria-hidden="true">${i + 1}</kbd></button>`).join('')}</div>
-      <div class="zoom">${[...(bare ? [] : [['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out']]), ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
+      <div class="zoom">${[['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out'], ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
       <p class="square"></p>` : m.model ? '<p class="square">Open the site with open-notes.cmd to see this in 3D.</p>' : ''}</div>`;
 
   // Home: one model after another, newest first. The list starts again before you reach its end.
@@ -65,7 +67,7 @@
       ${d ? dl([['Size', dims(d.size)], ['Topology', faces(d)], ['Triangles', num(tris(m))], ['Bevels', m.cube ? 'No' : bevel(m)], ['Textures', d.textures.length ? plural(d.textures.length, 'image') : 'None'], ['Tools', esc(m.tools)]]) : dl([['Triangles', num(tris(m))], ['Tools', esc(m.tools)]])}
       ${m.shortcuts ? `<h3>Shortcuts used</h3>${chips(m)}` : ''}
       ${ns.length ? `<h3>Notes</h3><ul class="links">${ns.map(n => `<li><a href="#/notes/${n.slug}">${esc(n.title)}</a></li>`).join('')}</ul>` : ''}
-      ${m.cube ? '' : `<a class="btn" href="#/models/${m.slug}">See how I made it</a>`}</div></article>`;
+      ${m.cube ? '' : `<a class="btn" href="#/models/${m.slug}">See its parts</a>`}</div></article>`;
   };
   const home = () => `<h1 class="sr">My models</h1><div class="feed" role="feed" aria-label="My models"></div>`;
 
@@ -82,9 +84,9 @@
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story') }))
-      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (!el.closest('.story')) el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
-      .catch(e => { console.warn(e); el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story'), calm: calm.matches }))
+      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (el.closest('.play')) queueMicrotask(() => follow('first')); if (!el.closest('.story')) el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
+      .catch(e => { console.warn(e); if (el.closest('.play')) { find3d(el.dataset.view).flat = true; go(); return null; } el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
   }
   function rest() { near?.disconnect(); near = null; clearTimeout(pause); wanted.clear(); [...live.keys()].forEach(sleep); }
@@ -95,7 +97,7 @@
   }
   function feed(count = 1) { const f = $('.feed'); do more(f); while (--count > 0); scrolled(); }
   let tick;
-  function scrolled() { tick = 0; dock(); const f = $('.feed'); if (f && data.models.length > 1) while (f.getBoundingClientRect().bottom < innerHeight * 3) more(f); }
+  function scrolled() { tick = 0; follow(); const f = $('.feed'); if (f && data.models.length > 1) while (f.getBoundingClientRect().bottom < innerHeight * 3) more(f); }
   addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
   for (const ev of ['scroll', 'resize']) addEventListener(ev, () => tick ||= requestAnimationFrame(scrolled), { passive: true });
 
@@ -146,20 +148,35 @@
   function model(m) {
     const d = m.details, ns = notesOf(m), us = uses(m), sec = (t, body) => body ? `<section class="part"><h2>${t}</h2>${body}</section>` : '';
     const fig = ims => { const n = ims.length;
-      return `<figure class="fig"${n > 1 ? ` data-n="${n}"` : ''}><div class="reel">${ims.map((x, i) => `<img src="${esc(x.getAttribute('src'))}" alt="${esc(x.alt)}" loading="lazy" class="${i ? '' : 'on'} ${esc(x.title)}">`).join('')}</div><figcaption><span>${esc(ims[0].alt)}</span>${n > 1 ? `<button type="button" title="Play again" aria-label="Play again: ${esc(ims.map(x => x.alt).join(', '))}">${icon('reset')}</button>` : ''}</figcaption></figure>`; };
-    const doc = document.createElement('template'); doc.innerHTML = m.html;
-    // A list item with pictures becomes a row: words on one side, the picture on the other.
-    doc.content.querySelectorAll('ol,ul').forEach(list => {
-      if (!list.querySelector('li img')) return;
+      return `<figure class="fig"${n > 1 ? ` data-n="${n}"` : ''}><div class="reel">${ims.map((x, i) => `<img src="${esc(x.getAttribute('src'))}" alt="${esc(x.alt)}" loading="lazy" class="${i ? '' : 'on'} ${esc(x.title)}">`).join('')}</div><figcaption><span>${esc(ims[0].alt)}</span>${n > 1 ? `<button type="button" title="${calm.matches ? 'Play' : 'Pause'}" aria-label="${calm.matches ? 'Play' : 'Pause'} the pictures">${icon(calm.matches ? 'play' : 'pause')}</button>` : ''}</figcaption></figure>`; };
+    const doc = document.createElement('template'), beats = []; doc.innerHTML = m.html;
+    const split = (li, i, list) => {
+      const ims = [...li.querySelectorAll('img')]; ims.forEach(x => x.remove());
+      const b = li.querySelector('strong'), t = b && b.parentElement.firstElementChild === b ? b.textContent.replace(/[.:]$/, '') : ''; if (t) b.remove();
+      return { ims, words: `${t ? `<h3>${list.matches('ol') ? `<span class="n">${i + 1}</span>` : ''}${esc(t)}</h3>` : ''}<p>${li.innerHTML.trim()}</p>` };
+    };
+    const lists = [...doc.content.querySelectorAll('ol,ul')].filter(l => l.querySelector('li img'));
+    if (staged(m) && lists.length) {
+      // Each step scrolls past the model. Everything up to the last step belongs to this part of the page.
+      let label = '';
+      for (const e of [...doc.content.children]) {
+        if (!lists.length) break; e.remove();
+        if (e.matches('h2')) label = e.textContent;
+        else if (lists[0] === e) { lists.shift(); [...e.children].forEach((li, i) => { const name = li.querySelector('strong')?.textContent.replace(/[.:]$/, '') || ''; beats.push({ label: i ? '' : label, name, html: split(li, i, e).words }); }); label = ''; }
+        else { const l = beats.at(-1); if (l && !label) l.html += e.outerHTML; }
+      }
+    } else for (const list of lists) {
+      // A list item with pictures becomes a row: words on one side, the picture on the other.
       const rows = document.createElement('div'); rows.className = 'steps';
-      rows.innerHTML = [...list.children].map((li, i) => {
-        const ims = [...li.querySelectorAll('img')]; ims.forEach(x => x.remove());
-        const b = li.querySelector('strong'), t = b && b.parentElement.firstElementChild === b ? b.textContent.replace(/[.:]$/, '') : ''; if (t) b.remove();
-        return `<div class="step"><div class="words">${t ? `<h3>${list.matches('ol') ? `<span class="n">${i + 1}</span>` : ''}${esc(t)}</h3>` : ''}<p>${li.innerHTML.trim()}</p></div>${ims.length ? fig(ims) : ''}</div>`;
-      }).join('');
+      rows.innerHTML = [...list.children].map((li, i) => { const s = split(li, i, list); return `<div class="step"><div class="words">${s.words}</div>${s.ims.length ? fig(s.ims) : ''}</div>`; }).join('');
       list.replaceWith(rows);
-    });
+    }
+    // Where the idea came from belongs with the drawings.
+    const from = [...doc.content.querySelectorAll('h2')].find(h => h.textContent === 'Reference'); let source = '';
+    if (from) { while (from.nextElementSibling && !from.nextElementSibling.matches('h2')) { source += from.nextElementSibling.outerHTML; from.nextElementSibling.remove(); } from.remove(); }
     const card = (t, v, s = '') => v ? `<li class="card"><small>${t}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</li>` : '', cards = (list, cls = '') => list.some(Boolean) ? `<ul class="cards ${cls}">${list.join('')}</ul>` : '';
+    // crate-angle-back-left.webp becomes "Back left".
+    const named = (src, slug) => { const s = src.split('/').pop().replace(/\.\w+$/, '').split('-').filter((w, i) => w !== 'angle' && (i || w !== slug)).join(' '); return s.charAt(0).toUpperCase() + s.slice(1); };
     const pic = (src, alt, cap, sub) => `<li class="card pic"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">${cap ? `<b>${esc(cap)}</b><span>${esc(sub)}</span>` : ''}</a></li>`;
     const checks = d?.checks && [d.checks.open && plural(d.checks.open, 'open edge'), d.checks.shared && `${plural(d.checks.shared, 'edge')} shared by more than two faces`, d.checks.loose && plural(d.checks.loose, 'loose edge')].filter(Boolean).join(', ');
     const mats = d?.materials.filter(x => x.name !== 'No material') || [], ms = d ? mods(d) : [];
@@ -170,51 +187,138 @@
       card('Shading', d.smooth === 0 ? 'Flat' : d.smooth === 1 ? 'Smooth' : d.smooth != null && `${Math.round(d.smooth * 100)}% smooth`, plural(d.objects.length, 'separate part')),
       card(mats.length > 1 ? 'Materials' : 'Material', mats.map(x => `${x.color ? `<i style="background:${esc(x.color)}"></i>` : ''}${esc(x.name.replace(/_/g, ' '))}`).join('<br>'), mats.length === 1 && mats[0].color === null ? 'Color from a texture' : '')
     ]) : cards([card('Triangles', num(tris(m)))]);
-    return `<div class="story"><div class="hero">${stage(m, true)}</div><div class="cols2"><div class="tale">
-      <header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}</header>
-      ${m.text ? `<article class="told">${doc.innerHTML}</article>` : ''}
+    const head = `<header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}</header>`;
+    return `<div class="story">${beats.length ? `<div class="play"><div class="stage">${stage(m, true)}<nav class="dots" aria-label="Parts of the model">${[m.title, ...beats.map(b => b.name)].map((t, i) => `<button type="button" data-dot="${i}" aria-label="${esc(t)}"><span>${esc(t)}</span></button>`).join('')}</nav></div><div class="beats"><section class="beat intro" data-x=".13">${head}</section>
+      ${beats.map((b, i) => `<section class="beat${i % 2 ? ' far' : ''}" data-x="${i % 2 ? -.17 : .17}" ${m.stages.beats[i] ? `data-step="${i}"` : ''}><div class="words">${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${b.html}</div></section>`).join('')}</div></div>` : `<div class="hero">${stage(m, true)}</div>`}<div class="tale">
+      ${beats.length ? '' : head}
+      ${doc.innerHTML.trim() ? `<article class="told">${doc.innerHTML}</article>` : ''}
       ${sec('The model in numbers', facts)}
       ${sec('Textures and UVs', d && cards([...d.textures.map(t => pic(t.file, `Texture ${t.name}`, t.use.join(', '), '')), d.uv?.file && pic(d.uv.file, 'UV layout', 'UV layout', 'Every face laid flat')], 'four'))}
       ${sec('Tools and shortcuts', (m.tools ? `<p>${esc(m.tools)}</p>` : '') + cards(us.map(u => `<li class="card key-card">${u.href ? `<a href="${u.href}">` : '<div>'}<span class="combo">${K.kbd(u.k)}</span><span>${esc(u.a || '')}</span>${u.href ? '</a>' : '</div>'}</li>`)))}
-      ${sec('Notes', cards(ns.map(n => `<li class="card"><a href="#/notes/${n.slug}"><b>${esc(n.title)}</b><span>${esc(n.summary)}</span></a></li>`)))}
-      ${sec('Reference drawings', m.refs?.length && cards(m.refs.map((src, i) => pic(src, `Reference picture ${i + 1}`)), 'four'))}
-    </div><div class="slot" aria-hidden="true"></div></div></div>`;
+      ${sec('Notes', cards(ns.map(n => `<li class="card"><a href="#/notes/${n.slug}"><b>${esc(n.title)}</b></a></li>`), 'titles'))}
+      ${sec('Reference drawings', (source || m.refs?.length) && `${source && `<div class="source">${source}</div>`}<ul class="gallery">${(m.refs || []).map(src => `<li><a href="${esc(src)}"><img src="${esc(src)}" alt="${esc(named(src, m.slug))}" loading="lazy"></a></li>`).join('')}</ul>`)}
+    </div></div>`;
   }
 
-  // The model starts large and shrinks into its place at the side while the page scrolls.
-  // On a phone it pops up small in the corner once the large one is out of sight.
-  const calm = matchMedia('(prefers-reduced-motion:reduce)');
-  function dock() {
-    const hero = $('.hero'), v = hero?.firstElementChild; if (!v || document.fullscreenElement || v.matches('.full')) return;
-    const from = hero.getBoundingClientRect(), slot = $('.slot').getBoundingClientRect(), small = !slot.width, W = document.documentElement.clientWidth, snap = small || calm.matches;
-    const p = Math.max(0, Math.min(1, scrollY / (from.height * (small ? .95 : .8)))), was = v.classList.contains('docked'), on = p === 1;
-    if (!p || (snap && !on)) { v.removeAttribute('style'); v.classList.remove('docked', 'moving'); return; }
-    const to = small ? { x: W - 108, y: innerHeight - 108, w: 96, h: 96 } : { x: slot.left, y: parseFloat(getComputedStyle($('.slot')).top), w: slot.width, h: slot.height };
-    // Sideways first, so the model clears the words before they reach it.
-    const mix = (a, b, k) => a + (b - a) * k, side = 1 - (1 - p) ** 2.4, x = mix(from.left, to.x, side), right = mix(from.right, to.x + to.w, p);
-    Object.assign(v.style, { position: 'fixed', left: `${x}px`, top: `${mix(from.top, to.y, side)}px`, width: `${right - x}px`, height: `${mix(from.height, to.h, side)}px`, borderRadius: `${14 * p}px` });
-    v.classList.add('moving'); v.classList.toggle('docked', on);
-    if (small && !was && on && !calm.matches) v.animate([{ transform: 'translateY(40px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+  // The model stays in place while the text scrolls past, and takes the form that belongs to the text on screen.
+  const calm = matchMedia('(prefers-reduced-motion:reduce)'), narrow = matchMedia('(max-width:48rem)');
+  let beat = -1, change;
+  const sideOf = b => narrow.matches ? 0 : +b.dataset.x;
+  const ramp = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // Between two texts: the old one drifts up and fades, the model moves over and changes form halfway, then the new one fades in.
+  function follow(first) {
+    const play = $('.play'); if (!play) return;
+    const list = [...play.querySelectorAll('.beat')], view = play.querySelector('.view'), s = view.getBoundingClientRect(), mid = narrow.matches ? (s.bottom + innerHeight) / 2 : s.top + s.height / 2;
+    const c = list.map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
+    let i = c.findLastIndex(y => y <= mid + 1); if (i < 0) i = 0;
+    const t = i + 1 < c.length ? Math.max(0, Math.min(1, (mid - c[i]) / (c[i + 1] - c[i]))) : 0, k = ramp(t, .12, .68), n = k < .5 ? i : i + 1;
+    list.forEach((b, j) => {
+      const u = j === i ? t : j === i + 1 ? 1 - t : 1, box = b.firstElementChild, last = j === list.length - 1 && mid > c[j]; box.style.visibility = u < .36 ? '' : 'hidden';
+      // Line after line: the heading leads, the text follows.
+      [...box.children].forEach((x, l) => {
+        const d = Math.min(l, 4) * .025, on = 1 - (j === i ? ramp(u, .1 + d, .26 + d) : ramp(u, .08 - d * .6, .3 - d));
+        x.style.opacity = on; x.style.transform = on && !calm.matches && u && !last ? `translateY(${((mid - c[j]) * (.5 - (j === i ? d * 2 : -d * 4))).toFixed(1)}px)` : '';
+      });
+    });
+    play.classList.toggle('told-now', i > 0 || t > .12);
+    play.querySelectorAll('[data-dot]').forEach((x, j) => j === n ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current'));
+    const m = find3d(view.dataset.view), stepOf = b => b.dataset.step ? m.stages.beats[b.dataset.step] : m.stages.intro, near = n === i ? list[i + 1] : list[i];
+    live.get(view)?.then(v => {
+      if (!v) return;
+      const aim = () => v.toward(!calm.matches && near && t ? stepOf(near) : null, near ? sideOf(near) : 0, n === i ? k : 1 - k);
+      if (n === beat && !first) return n === shown && aim();
+      // A step that is only passed on a fast scroll does not start.
+      beat = n; clearTimeout(change); change = setTimeout(() => { shown = n; v.stage(stepOf(list[n]), sideOf(list[n]), !!first); follow(); }, first ? 0 : 40);
+    });
+  }
+  let shown = -1;
+
+  // One scroll, swipe or arrow key goes to the next step, and the change plays by itself. Below the steps the page scrolls as usual.
+  let trip = null, next = 0, ended = 0;
+  // Where the page rests: each text in the middle, then the start of the details. Nothing if a text does not fit on the screen.
+  function stops() {
+    const play = $('.play'), view = play?.querySelector('.view'); if (!play || document.fullscreenElement || view.matches('.full') || document.querySelector('dialog[open]') || visualViewport?.scale > 1.01) return null;
+    const nav = parseFloat(getComputedStyle(play.querySelector('.stage')).top) || 0, h = view.offsetHeight, from = narrow.matches ? nav + h : nav, mid = (from + innerHeight) / 2, list = [...play.querySelectorAll('.beat')];
+    if (list.some(b => b.firstElementChild.offsetHeight > innerHeight - from)) return null;
+    const out = list.map((b, i) => { const r = b.getBoundingClientRect(); return i ? Math.round(scrollY + r.top + r.height / 2 - mid) : 0; }); out.push(Math.round(scrollY + $('.tale').getBoundingClientRect().top - nav)); return out;
+  }
+  function travel(to, ms = 1200) {
+    const play = $('.play'), from = scrollY, start = performance.now(), me = trip = { to }; next = 0;
+    const end = () => { trip = null; ended = performance.now(); if (next) step(next); };
+    if (calm.matches) { scrollTo({ top: to, behavior: 'instant' }); return end(); }
+    requestAnimationFrame(function move(now) {
+      if (trip !== me) return; if (!play.isConnected) { trip = null; return; }
+      const p = Math.max(0, Math.min(1, (now - start) / ms)); scrollTo({ top: from + (to - from) * (1 - Math.cos(Math.PI * p ** .85)) / 2, behavior: 'instant' });
+      p < 1 ? requestAnimationFrame(move) : end();
+    });
+  }
+  // Goes one step down (1) or up (-1). Returns false where the page should scroll normally.
+  function step(dir) {
+    const all = stops(); if (!all) return false; const y = trip ? trip.to : scrollY;
+    if (trip) { if (Math.sign(trip.to - scrollY) === dir) { next = y < all.at(-1) ? dir : 0; return true; } }
+    else if (y > all.at(-1) + 2) return false;
+    const to = dir > 0 ? all.find(s => s > (trip ? scrollY : y) + 4) : all.findLast(s => s < (trip ? scrollY : y) - 4); if (to === undefined) return false;
+    travel(to); return true;
+  }
+  const land = () => { if (trip || touch) return; const all = stops(); if (!all || scrollY >= all.at(-1)) return; const to = all.reduce((a, b) => Math.abs(b - scrollY) < Math.abs(a - scrollY) ? b : a); if (Math.abs(to - scrollY) > 3) travel(to, 600); };
+  let touch = null, wheelAt = 0, wheelBy = 0, still;
+  function reading(story) {
+    if (!story.querySelector('.play')) return;
+    story.addEventListener('wheel', e => {
+      if (e.ctrlKey || e.shiftKey || e.defaultPrevented || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const all = stops(); if (!all) return; const dir = Math.sign(e.deltaY), now = performance.now(), by = e.deltaY * (e.deltaMode ? 33 : 1);
+      // A spin of the wheel, or a flick that keeps rolling, counts once.
+      const fresh = now - wheelAt > 160 || Math.sign(wheelBy) !== dir, held = !trip && now - ended > 250 && Math.abs(by) >= 80 && Math.abs(by) >= Math.abs(wheelBy); wheelAt = now; wheelBy = by;
+      if (!trip && (scrollY > all.at(-1) + 2 || (dir > 0 && scrollY >= all.at(-1) - 2 && (fresh || held || now - ended > 700)))) return;
+      e.preventDefault(); if (fresh || held) step(dir);
+    }, { passive: false });
+    story.addEventListener('touchstart', e => { const t = e.touches[0]; touch = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : { off: true }; }, { passive: true });
+    story.addEventListener('touchmove', e => {
+      if (!touch || touch.off) return; const t = e.touches[0], dx = t.clientX - touch.x, dy = touch.y - t.clientY;
+      if (!touch.own) {
+        if (!dx && !dy) return; const all = stops(), dir = Math.sign(dy);
+        if (!all || Math.abs(dx) > Math.abs(dy) || (!trip && (scrollY > all.at(-1) + 2 || (dir > 0 ? scrollY >= all.at(-1) - 2 : scrollY <= 2)))) { touch.off = true; return; }
+        touch.own = true;
+      }
+      if (e.cancelable) e.preventDefault(); if (!touch.done && Math.abs(dy) > 24) { touch.done = true; step(Math.sign(dy)); }
+    }, { passive: false });
+    for (const ev of ['touchend', 'touchcancel']) story.addEventListener(ev, e => { if (!e.touches.length) { const own = touch?.own; touch = null; if (own) land(); } }, { passive: true });
+    // While a swipe moves the page, it does not also turn the model.
+    story.addEventListener('pointermove', e => { if (touch?.own) e.stopPropagation(); }, true);
+  }
+  // After dragging the scrollbar, or a change of size, the page rests on the nearest step.
+  addEventListener('scrollend', land);
+  addEventListener('resize', () => { clearTimeout(still); still = setTimeout(land, 200); });
+  addEventListener('pointerdown', e => { if (e.target === document.documentElement) trip = null; });
+
+  // Pictures with several stages loop while they are on screen. A click pauses them.
+  const reels = new WeakMap(), reel = f => { if (!reels.has(f)) reels.set(f, { i: 0, off: calm.matches }); return reels.get(f); };
+  function frame(f, n) {
+    const r = reel(f), im = [...f.querySelectorAll('img')], old = im[r.i]; r.i = n;
+    im.forEach((x, i) => { x.loading = 'eager'; x.classList.toggle('on', i === n); x.classList.toggle('under', x === old && i !== n && !x.matches('.drawing')); });
+    f.querySelector('figcaption span').textContent = im[n].alt; setTimeout(() => old.classList.remove('under'), 360);
+  }
+  function roll(f) {
+    const r = reel(f), n = +f.dataset.n; clearTimeout(r.t); if (r.off) return;
+    r.t = setTimeout(() => { frame(f, (r.i + 1) % n); roll(f); }, r.i === n - 1 ? 2400 : n < 3 ? 1700 : 780);
+  }
+  const halt = f => clearTimeout(reel(f).t);
+  function pauseReel(f) {
+    const r = reel(f), b = f.querySelector('button'); r.off = !r.off;
+    if (r.off) halt(f); else { frame(f, (r.i + 1) % f.dataset.n); roll(f); }
+    b.innerHTML = icon(r.off ? 'play' : 'pause'); b.title = r.off ? 'Play' : 'Pause'; b.setAttribute('aria-label', `${b.title} the pictures`);
   }
 
-  // Rows and cards slide in as they come into view. Pictures with several stages then play once.
-  let comers; const plays = new WeakMap();
-  function play(f, wait = 0) {
-    const im = [...f.querySelectorAll('img')], cap = f.querySelector('figcaption span'), step = im.length < 3 ? 1300 : 720, ts = [];
-    im.forEach(x => { x.loading = 'eager'; }); (plays.get(f) || []).forEach(clearTimeout); plays.set(f, ts);
-    const show = n => im.forEach((x, i) => { x.classList.toggle('on', i === n); x.classList.toggle('under', i === n - 1 && !x.matches('.drawing')); }), at = n => { show(n); cap.textContent = im[n].alt; };
-    at(0); im.slice(1).forEach((x, i) => { ts.push(setTimeout(() => at(i + 1), wait + step * (i + .7))); ts.push(setTimeout(() => im[i].classList.remove('under'), wait + step * (i + .7) + 360)); });
-  }
+  // Rows and cards slide in each time they come into view. They get ready again once they are fully out of sight.
+  let comers = [];
   function reveal() {
     const els = main.querySelectorAll('.step,.card,.told>h2,.part>h2'), figs = main.querySelectorAll('.fig[data-n]');
-    if (calm.matches) { figs.forEach(f => { const im = [...f.querySelectorAll('img')]; im.forEach((x, i) => x.classList.toggle('on', i === im.length - 1)); f.querySelector('figcaption span').textContent = im.at(-1).alt; }); return; }
+    const see = (list, margin, fn) => { const o = new IntersectionObserver(fn, { rootMargin: margin }); list.forEach(x => o.observe(x)); comers.push(o); };
+    see(figs, '0px', es => es.forEach(e => e.isIntersecting ? roll(e.target) : halt(e.target)));
+    if (calm.matches) { figs.forEach(f => frame(f, f.dataset.n - 1)); return; }
     els.forEach(x => x.classList.add('wait'));
-    comers = new IntersectionObserver(es => es.filter(e => e.isIntersecting).forEach((e, i) => {
-      const x = e.target; comers.unobserve(x);
-      if (x.matches('.fig')) return play(x, 350);
-      x.style.transitionDelay = `${Math.min(i, 5) * 60}ms`; x.classList.remove('wait'); setTimeout(() => { x.style.transitionDelay = ''; }, 1000);
-    }), { rootMargin: '0px 0px -12%' });
-    els.forEach(x => comers.observe(x)); figs.forEach(x => comers.observe(x));
+    see(els, '0px 0px -12%', es => es.filter(e => e.isIntersecting).forEach((e, i) => { e.target.style.transitionDelay = `${Math.min(i, 5) * 60}ms`; e.target.classList.remove('wait'); }));
+    see(els, '40px 0px', es => es.forEach(e => { if (!e.isIntersecting) { e.target.style.transitionDelay = ''; e.target.classList.add('wait'); } }));
   }
 
   // Router
@@ -222,7 +326,7 @@
     const hash = location.hash.replace(/^#\/?/, '');
     let parts; try { parts = hash.split('/').filter(Boolean).map(decodeURIComponent); } catch { parts = ['?']; }
     const [page = 'home', a, ...more] = parts, b = more.join('/');
-    K.unmount(); rest(); comers?.disconnect();
+    K.unmount(); rest(); comers.forEach(o => o.disconnect()); comers = []; main.querySelectorAll('.fig[data-n]').forEach(halt);
     main.className = 'p-' + page.replace(/\W/g, '');
     let tab = page, html;
     if (page === 'keyboard' || page === 'practice') { tab = 'keyboard'; K.mount(main, a || store.get('mode', 'edit'), page === 'keyboard' ? b : '', page === 'practice'); if (a) store.set('mode', a); }
@@ -238,13 +342,20 @@
     document.title = page === 'home' ? 'LowPoly' : `${main.querySelector('h1')?.textContent} | LowPoly`;
     if (page === 'home') { const back = history.state?.feed; feed(back?.count); if (back) { scrollTo({ top: back.y, behavior: 'instant' }); return true; } }
     if ($('.story')) {
-      main.classList.add('p-story'); watch(main.querySelectorAll('[data-view]')); reveal();
-      const y = history.state?.y; if (y) scrollTo({ top: y, behavior: 'instant' }); dock(); if (y) return true;
+      main.classList.add('p-story'); watch(main.querySelectorAll('[data-view]')); reveal(); beat = shown = -1; trip = touch = null; if ($('.story')) reading($('.story'));
+      const y = history.state?.y; if (y) scrollTo({ top: y, behavior: 'instant' }); follow(); if (y) return true;
     }
     if (page === 'notes' && a) toc();
     if (page === 'cheatsheet') { spy(); if (a) { const id = [a, b].filter(Boolean).join('/'), r = [...main.querySelectorAll('[data-group] .row')].find(x => x.dataset.row === id); if (r) { r.scrollIntoView({ block: 'center' }); r.classList.add('flash'); return true; } } }
   }
-  function go() { if (!render()) scrollTo({ top: 0, behavior: 'instant' }); main.focus({ preventScroll: true }); }
+  let begun = false, calmed;
+  function go() {
+    const change = () => { if (!render()) scrollTo({ top: 0, behavior: 'instant' }); main.focus({ preventScroll: true }); };
+    // Pages hand over softly, and lists arrive one row after another.
+    main.classList.remove('fresh'); const soft = begun && !calm.matches && !document.hidden; begun = true;
+    const fresh = () => { change(); if (!calm.matches) { main.classList.add('fresh'); clearTimeout(calmed); calmed = setTimeout(() => main.classList.remove('fresh'), 1100); } };
+    if (soft && document.startViewTransition) document.startViewTransition(fresh).ready.catch(() => {}); else fresh();
+  }
 
   const visit = to => { if ((location.hash || '#/') === to) { history.replaceState(null, ''); go(); } else location.hash = to; };
 
@@ -291,7 +402,7 @@
   q.addEventListener('input', search);
   q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { e.preventDefault(); move(1); } else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); } else if (e.key === 'Enter') { e.preventDefault(); choose(at); } else if (e.key === 'Escape') { e.preventDefault(); find.close(); } });
   hits.addEventListener('click', e => { const l = e.target.closest('[data-i]'); if (l) choose(+l.dataset.i); });
-  for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  for (const d of document.querySelectorAll('dialog')) if (d.id !== 'photo') d.addEventListener('click', e => { if (e.target === d) d.close(); });
 
   function theme() {
     const root = document.documentElement, cur = root.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
@@ -303,8 +414,34 @@
   function full(el) {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    else el.classList.toggle('full');
+    else if (!el.classList.toggle('full') && el.closest('.story')) live.get(el)?.then(v => v?.unzoom());
   }
+  // The gallery opens a picture large, with the others one arrow or swipe away.
+  const photo = $('#photo'); let shots = [], nth = 0, swipe = null;
+  function show(i, first) {
+    nth = (i + shots.length) % shots.length; const from = shots[nth].querySelector('img'), img = photo.querySelector('img');
+    img.src = from.src; img.alt = from.alt; photo.querySelector('p').textContent = `${from.alt}, ${nth + 1} of ${shots.length}`;
+    if (!calm.matches && !first) img.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+  }
+  // A picture grows out of its place in the gallery, and goes back to it.
+  const morph = (from, to, change) => {
+    if (calm.matches || !document.startViewTransition) return change();
+    from.style.viewTransitionName = 'shot'; document.documentElement.classList.add('still');
+    const v = document.startViewTransition(() => { from.style.viewTransitionName = ''; change(); to.style.viewTransitionName = 'shot'; return to.decode?.().catch(() => {}); });
+    v.finished.finally(() => { to.style.viewTransitionName = ''; document.documentElement.classList.remove('still'); });
+  };
+  const large = photo.querySelector('img');
+  const grow = i => morph(shots[i].querySelector('img'), large, () => { photo.showModal(); show(i, true); });
+  const shut = () => { if (photo.open) morph(large, shots[nth].querySelector('img'), () => photo.close()); };
+  photo.addEventListener('cancel', e => { e.preventDefault(); shut(); });
+  photo.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); show(nth + d); } });
+  photo.addEventListener('click', e => { const b = e.target.closest('[data-turn]'); if (b) show(nth + +b.dataset.turn); else if (e.target.tagName !== 'IMG' && !e.target.closest('p')) shut(); });
+  photo.addEventListener('touchstart', e => { swipe = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+  photo.addEventListener('touchend', e => { const d = swipe === null ? 0 : e.changedTouches[0].clientX - swipe; swipe = null; if (Math.abs(d) > 45) show(nth - Math.sign(d)); }, { passive: true });
+  photo.addEventListener('close', () => shots[nth]?.focus({ preventScroll: true }));
+  addEventListener('hashchange', () => { if (photo.open) photo.close(); });
+  // Each picture keeps its own shape in the gallery.
+  document.addEventListener('load', e => { if (e.target.matches?.('.gallery img')) { const li = e.target.closest('li'), r = e.target.naturalWidth / e.target.naturalHeight; li.style.setProperty('--w', r.toFixed(3)); li.classList.toggle('wide', r > 1.6); } }, true);
   const actions = { find: openFind, theme, help: () => $('#help').showModal() };
   const single = $('#single'); single.checked = store.get('single', true);
   single.addEventListener('change', () => store.set('single', single.checked));
@@ -313,6 +450,9 @@
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); return openFind(); }
     if (document.querySelector('dialog[open]') || e.target.closest?.('input,select,textarea')) return;
     if (K.active() && K.keydown(e)) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !e.target.closest?.('canvas') && !(e.key === ' ' && e.target.closest?.('a,button,summary'))) {
+      const dir = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]; if (dir && step(dir)) return e.preventDefault();
+    }
     if (e.ctrlKey || e.metaKey || e.altKey || !single.checked) return;
     const to = { h: '#/', n: '#/notes', c: '#/cheatsheet', k: '#/keyboard', p: '#/practice', m: '#/models' }[e.key.toLowerCase()];
     if (to) { e.preventDefault(); visit(to); }
@@ -325,7 +465,9 @@
     const t = e.target, on = s => t.closest(s);
     if (on('.feed a') && data.models.length) history.replaceState({ feed: { y: scrollY, count: $('.feed').children.length } }, '');
     if (on('.story a[href^="#/"]')) history.replaceState({ y: scrollY }, '');
-    if (on('.fig[data-n]')) play(on('.fig'));
+    if (on('[data-dot]')) { const y = stops()?.[+on('[data-dot]').dataset.dot]; if (y !== undefined) travel(y); else $('.play').querySelectorAll('.beat')[+on('[data-dot]').dataset.dot].scrollIntoView({ block: 'center' }); return; }
+    if (on('.gallery a') && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); shots = [...on('.gallery').querySelectorAll('a')]; return grow(shots.indexOf(on('.gallery a'))); }
+    if (on('.fig[data-n]')) pauseReel(on('.fig'));
     else if (on('[data-do]')) actions[on('[data-do]').dataset.do]();
     else if (on('[data-pin]')) {
       const b = on('[data-pin]'), id = b.dataset.pin, p = pins(), was = p.includes(id);
