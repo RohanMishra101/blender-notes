@@ -25,16 +25,33 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
   function among(list) { const all = list.split(' ').map(s => { const [n, up] = s.split('@'); return [new RegExp(`^(${(sets[n] || [n]).join('|')})$`), up]; }); return q => all.some(([re, up]) => re.test(q.name) && (!up || q.up)); }
   // Separate parts. Each knows the way out of the model, and has its own colors so it can dim.
   const shine = new T.LineBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0 }), rims = spec.rims && among(spec.rims);
-  const flat = spec.sideways && new RegExp(`^(${spec.sideways})$`), skip = spec.skip && new RegExp(`^(${spec.skip})$`), parts = [], pMats = [shine], P = new T.Group(), ghost = new T.Color(), warm = new T.Color('#ff9436');
+  const flat = spec.sideways && new RegExp(`^(${spec.sideways})$`), skip = spec.skip && new RegExp(`^(${spec.skip})$`), parts = [], pMats = [shine], heaps = new Map(), rimmed = { p: [], runs: [] }, P = new T.Group(), ghost = new T.Color(), warm = new T.Color('#ff9436');
   if (partsScene) {
-    P.add(partsScene); partsScene.updateMatrixWorld(true); const half = box.getSize(new T.Vector3()).multiplyScalar(.5);
+    partsScene.updateMatrixWorld(true); const half = box.getSize(new T.Vector3()).multiplyScalar(.5);
     for (const o of [...partsScene.children]) {
-      if (o.name.includes('--') || skip?.test(o.name)) { o.removeFromParent(); continue; }
+      if (o.name.includes('--') || skip?.test(o.name)) continue;
       const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), d = c.clone().sub(ball.center), n = [d.x / half.x, d.y / half.y, d.z / half.z].map((v, j) => j === 1 && flat?.test(o.name) ? 0 : v), i = n.reduce((m, x, j) => Math.abs(x) > Math.abs(n[m]) ? j : m, 0);
-      const mats = [], solid = []; o.traverse(m => { if (m.isMesh) solid.push(m); });
-      for (const m of solid) { m.castShadow = m.receiveShadow = true; const color = m.material.color.clone(); m.material = m.material.clone(); mats.push([m.material, color]); pMats.push(m.material); if (rims?.({ name: o.name })) m.add(new T.LineSegments(creases(m.geometry, m.matrix.clone().identity()), shine)); }
-      parts.push({ name: o.name, up: i === 1 && n[1] > 0, node: o, mats, base: o.position.clone(), dir: new T.Vector3(...[0, 1, 2].map(j => j === i ? Math.sign(n[j]) : 0)), late: 0, out: 0, speed: 0, far: 0, dim: 0, fade: 0, mark: 0, lit: 0, wait: 0, corners: [0, 1, 2, 3, 4, 5, 6, 7].map(k => new T.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).sub(ball.center)) });
+      const runs = [], solid = []; o.traverse(m => { if (m.isMesh) solid.push(m); });
+      // All parts of one kind of surface share one shape, so the graphics card gets 3 things to draw instead of 100. Each part remembers its run of points.
+      for (const m of solid) {
+        const f = m.material, id = `${f.roughness}|${f.metalness}`, g = m.geometry.clone().applyMatrix4(m.matrixWorld), ix = g.index, count = g.attributes.position.count;
+        if (!heaps.has(id)) heaps.set(id, { p: [], n: [], ix: [], f, total: 0 });
+        const h = heaps.get(id), from = h.total; h.p.push(g.attributes.position.array); h.n.push(g.attributes.normal.array); for (let k = 0, c = ix ? ix.count : count; k < c; k++) h.ix.push(from + (ix ? ix.getX(k) : k)); h.total += count;
+        runs.push({ heap: h, from, count, color: f.color.clone() });
+        if (rims?.({ name: o.name })) { const c = creases(m.geometry, m.matrixWorld).attributes.position; rimmed.runs.push([o.name, rimmed.total ??= 0, c.count]); rimmed.p.push(c.array); rimmed.total += c.count; }
+      }
+      parts.push({ name: o.name, up: i === 1 && n[1] > 0, runs, dir: new T.Vector3(...[0, 1, 2].map(j => j === i ? Math.sign(n[j]) : 0)), late: 0, out: 0, speed: 0, far: 0, dim: 0, fade: 0, mark: 0, lit: 0, wait: 0, corners: [0, 1, 2, 3, 4, 5, 6, 7].map(k => new T.Vector3(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).sub(ball.center)) });
     }
+  }
+  const flatten = list => { const out = new Float32Array(list.reduce((n, a) => n + a.length, 0)); let at = 0; for (const a of list) { out.set(a, at); at += a.length; } return out; };
+  const still = (geo, name, list) => { const a = flatten(list); geo.setAttribute(name, new T.BufferAttribute(a, 3)); return a; };
+  for (const h of heaps.values()) {
+    const g = h.geo = new T.BufferGeometry(); still(g, 'position', h.p); h.home = g.attributes.position.array.slice(); still(g, 'normal', h.n); g.setAttribute('color', new T.BufferAttribute(new Float32Array(h.total * 3), 3)); g.setIndex(h.ix);
+    const mat = new T.MeshStandardMaterial({ roughness: h.f.roughness, metalness: h.f.metalness, side: h.f.side, vertexColors: true }), mesh = new T.Mesh(g, mat); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; pMats.push(mat); P.add(mesh);
+  }
+  if (rimmed.p.length) {
+    const h = rimmed; h.geo = new T.BufferGeometry(); still(h.geo, 'position', h.p); h.home = h.geo.attributes.position.array.slice(); const l = new T.LineSegments(h.geo, shine); l.frustumCulled = false; P.add(l);
+    for (const [name, from, count] of h.runs) parts.find(q => q.name === name).runs.push({ heap: h, from, count });
   }
   // Everything on one side leaves together, side after side. Small things follow a moment later.
   for (const q of parts) q.late = (q.dir.y ? 4 : Math.round((Math.atan2(q.dir.x, q.dir.z) / Math.PI * 2 + 4) % 4)) * .06 + (q.corners[0].distanceTo(q.corners[7]) < R * .2 ? .09 : 0);
@@ -68,7 +85,7 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
   function fold(f) {
     for (const { g, a, n, b, wait } of folds) {
       const p = g.attributes.position.array, q = g.attributes.normal.array;
-      for (let i = 0; i < wait.length; i++) { const k = ease(clamp(f * 1.7 - wait[i] * .7)), lift = Math.sin(k * Math.PI) * R * .8; for (let j = 0, o = i * 3; j < 3; j++) { const w = [fwd.x, 0, fwd.z][j]; p[o + j] = a[o + j] + (b[o + j] - a[o + j]) * k + w * lift; q[o + j] = n[o + j] + (w - n[o + j]) * k; } }
+      for (let i = 0; i < wait.length; i++) { const k = ease(clamp(f * 1.7 - wait[i] * .7)), lift = Math.sin(k * Math.PI) * R * .8; for (let j = 0, o = i * 3; j < 3; j++) { const w = j === 1 ? 0 : j ? fwd.z : fwd.x; p[o + j] = a[o + j] + (b[o + j] - a[o + j]) * k + w * lift; q[o + j] = n[o + j] + (w - n[o + j]) * k; } }
       g.attributes.position.needsUpdate = g.attributes.normal.needsUpdate = true;
     }
   }
@@ -76,7 +93,8 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
   // Everything that moves has a value now and a goal.
   const val = { unfold: 0, rims: 0 }, goal = { ...val }; let layer = 'final', wipe = null, spin = 0, beat = null, timer = 0, last = 0, free = false;
   // Where the camera of the current step wants to be, how far the page is on its way to a neighbor, and the speeds of the spring that follows.
-  let here = null, there = null, way = 0, jump = false; const speed = { a: 0, e: 0, s: 0, x: 0, i: 0, j: 0, k: 0 };
+  // own: the angle the reader turned a step to. Scrolling on starts from there. gripped: a finger or the mouse holds the model now.
+  let here = null, there = null, way = 0, jump = false, own = null, gripped = false; const speed = { a: 0, e: 0, s: 0, x: 0, i: 0, j: 0, k: 0 };
   const short = d => Math.atan2(Math.sin(d), Math.cos(d));
   // How far away the camera must be so that nothing is cut off, whatever the shape of the screen.
   function fit(b, s, x) {
@@ -90,12 +108,19 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
     return Math.max(s.zoom ?? b.zoom ?? 1, d / base);
   }
   let shape0 = 0;
-  const pose = (b, s, x) => ({ from: [b, s, x], a: (s.turn ?? b.turn ?? 0) * RAD, e: (s.up ?? b.up ?? 16) * RAD, s: fit(b, s, x), at: new T.Vector3(...(s.at || b.at || ball.center.toArray())).sub(ball.center), x });
+  const pose = (b, s, x) => ({ from: [b, s, x], a: own?.b === b ? own.a : (s.turn ?? b.turn ?? 0) * RAD, e: own?.b === b ? own.e : (s.up ?? b.up ?? 16) * RAD, s: fit(b, s, x), at: new T.Vector3(...(s.at || b.at || ball.center.toArray())).sub(ball.center), x });
   layers.final.visible = true;
   const lowest = box.min.y - R * .25, highest = box.max.y + R * .45;
   const settle = () => { for (const [id, g] of Object.entries(layers)) { g.visible = id === layer; cuts[id].normal.set(0, -1, 0); cuts[id].constant = 1e6; } wipe = null; };
-  const shade = q => { const k = ease(q.dim) * .86, w = ease(q.mark) * .8; for (const [m, color] of q.mats) m.color.copy(color).lerp(ghost, k).lerp(warm, w); };
-  const place = q => q.node.position.copy(q.base).addScaledVector(q.dir, q.out * R);
+  const tint = new T.Color();
+  const shade = q => {
+    const k = ease(q.dim) * .86, w = ease(q.mark) * .8;
+    for (const { heap, from, count, color } of q.runs) if (color) { tint.copy(color).lerp(ghost, k).lerp(warm, w); const to = heap.geo.attributes.color, a = to.array; for (let i = from * 3, e = i + count * 3; i < e; i += 3) { a[i] = tint.r; a[i + 1] = tint.g; a[i + 2] = tint.b; } to.needsUpdate = true; }
+  };
+  const place = q => {
+    const x = q.dir.x * q.out * R, y = q.dir.y * q.out * R, z = q.dir.z * q.out * R;
+    for (const { heap, from, count } of q.runs) { const to = heap.geo.attributes.position, a = to.array, b = heap.home; for (let i = from * 3, e = i + count * 3; i < e; i += 3) { a[i] = b[i] + x; a[i + 1] = b[i + 1] + y; a[i + 2] = b[i + 2] + z; } to.needsUpdate = true; }
+  };
   function arrange(s, wait, snap) {
     const out = Object.entries(s.out || {}).map(([k, v]) => [among(k), v]), lit = s.focus && among(s.focus);
     for (const q of parts) { const far = out.find(o => o[0](q))?.[1] ?? 0; q.wait = wait + (far !== q.far ? q.late : 0); q.far = far; q.fade = lit && !lit(q) ? 1 : 0; q.lit = s.mark && !q.fade ? 1 : 0; }
@@ -118,11 +143,19 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
     if (i < list.length - 1 && !calm) timer = setTimeout(() => run(i + 1), 1000 * (list[i].hold ?? beat.every ?? 1));
   }
   return {
-    go(b, x, snap) { beat = b; free = false; here = pose(b, b.states[0], x); run(calm ? b.states.length - 1 : 0, snap || calm); },
+    go(b, x, snap) { beat = b; free = gripped && !snap; if (snap) own = null; here = pose(b, b.states[0], x); run(calm ? b.states.length - 1 : 0, snap || calm); },
     // The page is k of the way (0 to 1) from the current step to its neighbor b.
-    toward(b, x, k) { there = b && k ? pose(b, b.states[0], x) : null; way = k; ask(); },
+    toward(b, x, k) {
+      if (!b || !k) { if (own && own.b !== beat) own = null; if (!there) return; there = null; way = 0; return ask(); }
+      if (free && !gripped && here) { own = { b: beat, a: here.a = cam.a, e: here.e = cam.e }; free = false; }
+      if (there?.from[0] === b && there.from[2] === x && way === k) return;
+      if (there?.from[0] !== b || there.from[2] !== x) there = pose(b, b.states[0], x); way = k; ask();
+    },
     // Dragging takes over the turning until the next step.
-    held() { free = true; spin = 0; },
+    held() { free = true; spin = speed.a = speed.e = 0; },
+    grip(on) { gripped = on; },
+    // Shows each form for a moment, so it can be prepared.
+    forms: () => Object.values(layers).map(g => on => { if (on) { for (const o of Object.values(layers)) o.visible = o === g; shine.visible = true; } else { settle(); shine.visible = val.rims > 0; } }),
     stop() { clearTimeout(timer); },
     theme(paper, ink) { sheet.emissive.set(paper); pen.color.set(ink); ghost.set(paper).lerp(new T.Color(ink), .07); parts.forEach(shade); },
     // Moves everything a little. Returns true while something still has to move.

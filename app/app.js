@@ -37,14 +37,10 @@
   const mods = d => d.objects.flatMap(o => o.modifiers.map(x => ({ ...x, on: o.name })));
   const byHand = m => csv(m.shortcuts).some(k => /^Ctrl\+(Shift\+)?B$/.test(k));
   const bevel = m => { if (m.bevels) return esc(m.bevels); const b = mods(m.details).filter(x => x.type === 'BEVEL'); return [b.length && `Yes, with ${plural(b.length, 'modifier')}`, byHand(m) && `${b.length ? 'and by hand' : 'Yes, by hand'} with Ctrl+B`].filter(Boolean).join(' ') || (m.shortcuts ? 'No' : 'No bevel modifier'); };
-  const dl = rows => `<dl class="facts">${rows.filter(x => x[1]).map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
-  const chips = m => `<ul class="chips">${uses(m).map(u => `<li>${u.href ? `<a href="${u.href}" title="${esc(u.a)}">${K.kbd(u.k)}</a>` : K.kbd(u.k)}</li>`).join('')}</ul>`;
 
-  // The untouched default cube stands in until the first model is added.
-  const CUBE = { slug: '', cube: true, title: 'The default cube', about: 'Every Blender model starts here. My first one will take its place soon.', html: '', refs: [], details: { size: [2, 2, 2], mesh: { verts: 8, edges: 12, faces: 6, tris: 12, quads: 6, triangles: 0, ngons: 0 }, objects: [{ name: 'Cube', modifiers: [] }], materials: [], textures: [] } };
-  const find3d = id => id ? data.models.find(m => m.slug === id) : CUBE;
+  const find3d = id => data.models.find(m => m.slug === id);
 
-  const can3d = m => (m.model || m.cube) && location.protocol !== 'file:';
+  const can3d = m => m.model && location.protocol !== 'file:';
   // A model with stages changes form as you read. Without 3D the steps show their pictures instead.
   const staged = m => m.stages && can3d(m) && !m.flat;
   const stage = (m, bare) => `<div class="view" ${can3d(m) ? `data-view="${esc(m.slug)}"` : ''}>${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" decoding="async">` : ''}
@@ -52,17 +48,8 @@
       <div class="zoom">${[['in', 'plus', 'Zoom in'], ['out', 'minus', 'Zoom out'], ['reset', 'reset', 'Reset view'], ['full', 'full', 'Full screen']].map(([a, i, t]) => `<button type="button" data-cam="${a}" aria-label="${t}" title="${t}">${icon(i)}</button>`).join('')}</div>
       <p class="square"></p>` : m.model ? '<p class="square">Open the site with open-notes.cmd to see this in 3D.</p>' : ''}</div>`;
 
-  // Home: one model after another, newest first. The list starts again before you reach its end.
-  const piece = m => {
-    const d = m.details, ns = notesOf(m);
-    return `<article class="piece" aria-label="${esc(m.title)}">${stage(m)}<div class="side-info">
-      <h2>${m.cube ? esc(m.title) : `<a href="#/models/${m.slug}">${esc(m.title)}</a>`}</h2>${info(m) ? `<p class="meta">${esc(info(m))}</p>` : ''}${m.about ? `<p>${esc(m.about)}</p>` : ''}
-      ${d ? dl([['Size', dims(d.size)], ['Topology', faces(d)], ['Triangles', num(tris(m))], ['Bevels', m.cube ? 'No' : bevel(m)], ['Textures', d.textures.length ? plural(d.textures.length, 'image') : 'None'], ['Tools', esc(m.tools)]]) : dl([['Triangles', num(tris(m))], ['Tools', esc(m.tools)]])}
-      ${m.shortcuts ? `<h3>Shortcuts used</h3>${chips(m)}` : ''}
-      ${ns.length ? `<h3>Notes</h3><ul class="links">${ns.map(n => `<li><a href="#/notes/${n.slug}">${esc(n.title)}</a></li>`).join('')}</ul>` : ''}
-      ${m.cube ? '' : `<a class="btn" href="#/models/${m.slug}">See its parts</a>`}</div></article>`;
-  };
-  const home = () => `<h1 class="sr">My models</h1><div class="feed" role="feed" aria-label="My models"></div>`;
+  // Home is empty on purpose until the island is ready.
+  const home = () => `<h1 class="sr">LowPoly</h1>`;
 
   // Only views near the screen are live 3D. The rest are pictures, so a long scroll stays light.
   // Models start when scrolling pauses, so a fast swipe stays smooth and downloads nothing it only passes.
@@ -73,26 +60,20 @@
   function sleep(el) { const v = live.get(el); live.delete(el); v?.then(a => a?.dispose()); el.classList.remove('live'); }
   // Keys 1, 2 and 3 act on the 3D view nearest the middle of the screen.
   const midView = () => { const off = v => { const r = v.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - innerHeight / 2); }; return [...main.querySelectorAll('[data-view]')].sort((a, b) => off(a) - off(b))[0]; };
-  const inFeed = el => data.models.length > 1 && !!el.closest('.feed');
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story'), calm: calm.matches, start: () => el.closest('.play') && opening(el) }))
-      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (el.closest('.play')) queueMicrotask(() => follow('first')); if (!el.closest('.story')) el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, bare: !!el.closest('.story'), calm: calm.matches, gone: () => live.get(el) !== v, start: () => el.closest('.play') && opening(el) }))
+      .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (el.closest('.play')) queueMicrotask(() => follow('first')); return a; })
       .catch(e => { console.warn(e); if (el.closest('.play')) { find3d(el.dataset.view).flat = true; go(); return null; } el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
   }
   function rest() { near?.disconnect(); near = null; clearTimeout(pause); wanted.clear(); [...live.keys()].forEach(sleep); }
-  // One model at a time, so adding to the list never holds up a scroll.
-  function more(f) {
-    const list = data.models.length ? data.models : [CUBE], t = document.createElement('template'); t.innerHTML = piece(list[f.children.length % list.length]);
-    const added = t.content.firstElementChild, view = added.querySelector('[data-view]'); f.append(added); if (view) watch([view]);
-  }
-  function feed(count = 1) { const f = $('.feed'); do more(f); while (--count > 0); scrolled(); }
   let tick;
-  function scrolled() { tick = 0; follow(); const f = $('.feed'); if (f && data.models.length > 1) while (f.getBoundingClientRect().bottom < innerHeight * 3) more(f); }
+  function scrolled() { tick = 0; follow(); }
   addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
-  for (const ev of ['scroll', 'resize']) addEventListener(ev, () => tick ||= requestAnimationFrame(scrolled), { passive: true });
+  addEventListener('scroll', () => { if (!trip) tick ||= requestAnimationFrame(scrolled); }, { passive: true });
+  addEventListener('resize', () => { layout = null; tick ||= requestAnimationFrame(scrolled); });
 
   function notes() {
     const tags = [...new Set(data.notes.flatMap(n => (n.tags || '').split(',').map(t => t.trim()).filter(Boolean)))].sort();
@@ -163,7 +144,7 @@
     if (from) { while (from.nextElementSibling && !from.nextElementSibling.matches('h2')) { source += from.nextElementSibling.outerHTML; from.nextElementSibling.remove(); } from.remove(); }
     const card = (t, v, s = '') => v ? `<li class="card"><small>${t}</small><b>${v}</b>${s ? `<span>${s}</span>` : ''}</li>` : '', cards = (list, cls = '') => list.some(Boolean) ? `<ul class="cards ${cls}">${list.join('')}</ul>` : '';
     // crate-angle-back-left.webp becomes "Back left".
-    const named = (src, slug) => { const s = src.split('/').pop().replace(/\.\w+$/, '').split('-').filter((w, i) => w !== 'angle' && (i || w !== slug)).join(' '); return s.charAt(0).toUpperCase() + s.slice(1); };
+    const named = (src, slug) => { const s = src.split('/').pop().replace(/\.\w+$/, '').split('-').filter((w, i) => w !== 'angle' && (i || w !== slug.split('-')[0])).join(' '); return s.charAt(0).toUpperCase() + s.slice(1); };
     const pic = (src, alt, cap, sub) => `<li class="card pic"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">${cap ? `<b>${esc(cap)}</b><span>${esc(sub)}</span>` : ''}</a></li>`;
     const checks = d?.checks && [d.checks.open && plural(d.checks.open, 'open edge'), d.checks.shared && `${plural(d.checks.shared, 'edge')} shared by more than two faces`, d.checks.loose && plural(d.checks.loose, 'loose edge')].filter(Boolean).join(', ');
     const mats = d?.materials.filter(x => x.name !== 'No material') || [], ms = d ? mods(d) : [];
@@ -197,23 +178,33 @@
     const list = [...view.closest('.play').querySelectorAll('.beat')], n = Math.max(0, [...view.closest('.play').querySelectorAll('[data-dot]')].findIndex(x => x.hasAttribute('aria-current'))), b = list[n], m = find3d(view.dataset.view);
     return [b.dataset.step ? m.stages.beats[b.dataset.step] : m.stages.intro, sideOf(b)];
   }
+  // Where everything is on the page. Measured once and kept until the size changes, so scrolling never has to ask the browser again.
+  let layout = null; const remeasure = new ResizeObserver(() => { layout = null; tick ||= requestAnimationFrame(scrolled); });
+  function lay() {
+    const play = $('.play'); if (!play) return layout = null; if (layout?.play === play) return layout;
+    const list = [...play.querySelectorAll('.beat')], stage = play.querySelector('.stage'), y = scrollY, r = play.getBoundingClientRect(), nav = parseFloat(getComputedStyle(stage).top) || 0, h = stage.offsetHeight, boxes = list.map(b => b.firstElementChild), from = narrow.matches ? nav + h : nav, mid = (from + innerHeight) / 2;
+    const c = list.map(b => { const q = b.getBoundingClientRect(); return y + q.top + q.height / 2; }), stops = boxes.some(b => b.offsetHeight > innerHeight - from) ? null : [...c.map((p, i) => i ? Math.round(p - mid) : 0), Math.round(y + $('.tale').getBoundingClientRect().top - nav)];
+    if (!play.dataset.sized) { play.dataset.sized = 1; remeasure.disconnect(); remeasure.observe(play); }
+    return layout = { play, list, view: play.querySelector('.view'), boxes, lines: boxes.map(b => [...b.children]), dots: [...play.querySelectorAll('[data-dot]')], state: [], dot: -1, c, stops, nav, h, top: y + r.top, end: y + r.bottom };
+  }
   // Between two texts: the old one drifts up and fades, the model moves over and changes form halfway, then the new one fades in.
   function follow(first) {
-    const play = $('.play'); if (!play) return;
-    const list = [...play.querySelectorAll('.beat')], view = play.querySelector('.view'), s = view.getBoundingClientRect(), mid = narrow.matches ? (s.bottom + innerHeight) / 2 : s.top + s.height / 2;
-    const c = list.map(b => { const r = b.getBoundingClientRect(); return r.top + r.height / 2; });
-    let i = c.findLastIndex(y => y <= mid + 1); if (i < 0) i = 0;
+    const l = lay(); if (!l) return;
+    const { play, list, view, c } = l, y = scrollY, top = Math.min(Math.max(l.top - y, l.nav), l.end - y - l.h), mid = y + (narrow.matches ? (top + l.h + innerHeight) / 2 : top + l.h / 2);
+    let i = c.findLastIndex(p => p <= mid + 1); if (i < 0) i = 0;
     const t = i + 1 < c.length ? Math.max(0, Math.min(1, (mid - c[i]) / (c[i + 1] - c[i]))) : 0, k = ramp(t, .12, .68), n = k < .5 ? i : i + 1;
+    // Only the texts that change are touched.
     list.forEach((b, j) => {
-      const u = j === i ? t : j === i + 1 ? 1 - t : 1, box = b.firstElementChild, last = j === list.length - 1 && mid > c[j]; box.style.visibility = u < .36 ? '' : 'hidden';
+      const u = j === i ? t : j === i + 1 ? 1 - t : 1, last = j === list.length - 1 && mid > c[j], state = u === 1 ? 'away' : last ? 'last' : `${j === i}${u}`; if (l.state[j] === state) return; l.state[j] = state;
+      const box = l.boxes[j]; box.style.visibility = u < .36 ? '' : 'hidden';
       // Line after line: the heading leads, the text follows.
-      [...box.children].forEach((x, l) => {
-        const d = Math.min(l, 4) * .025, on = 1 - (j === i ? ramp(u, .1 + d, .26 + d) : ramp(u, .08 - d * .6, .3 - d));
+      l.lines[j].forEach((x, m) => {
+        const d = Math.min(m, 4) * .025, on = 1 - (j === i ? ramp(u, .1 + d, .26 + d) : ramp(u, .08 - d * .6, .3 - d));
         x.style.opacity = on; x.style.transform = on && !calm.matches && u && !last ? `translateY(${((mid - c[j]) * (.5 - (j === i ? d * 2 : -d * 4))).toFixed(1)}px)` : '';
       });
     });
     play.classList.toggle('told-now', i > 0 || t > .12);
-    play.querySelectorAll('[data-dot]').forEach((x, j) => j === n ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current'));
+    if (l.dot !== n) { l.dot = n; l.dots.forEach((x, j) => j === n ? x.setAttribute('aria-current', 'step') : x.removeAttribute('aria-current')); }
     const m = find3d(view.dataset.view), stepOf = b => b.dataset.step ? m.stages.beats[b.dataset.step] : m.stages.intro, near = n === i ? list[i + 1] : list[i];
     live.get(view)?.then(v => {
       if (!v) return;
@@ -229,18 +220,16 @@
   let trip = null, next = 0, ended = 0;
   // Where the page rests: each text in the middle, then the start of the details. Nothing if a text does not fit on the screen.
   function stops() {
-    const play = $('.play'), view = play?.querySelector('.view'); if (!play || document.fullscreenElement || view.matches('.full') || document.querySelector('dialog[open]') || visualViewport?.scale > 1.01) return null;
-    const nav = parseFloat(getComputedStyle(play.querySelector('.stage')).top) || 0, h = view.offsetHeight, from = narrow.matches ? nav + h : nav, mid = (from + innerHeight) / 2, list = [...play.querySelectorAll('.beat')];
-    if (list.some(b => b.firstElementChild.offsetHeight > innerHeight - from)) return null;
-    const out = list.map((b, i) => { const r = b.getBoundingClientRect(); return i ? Math.round(scrollY + r.top + r.height / 2 - mid) : 0; }); out.push(Math.round(scrollY + $('.tale').getBoundingClientRect().top - nav)); return out;
+    const l = lay(); if (!l || document.fullscreenElement || l.view.matches('.full') || document.querySelector('dialog[open]') || visualViewport?.scale > 1.01) return null;
+    return l.stops;
   }
-  function travel(to, ms = 1200) {
+  function travel(to, ms = 1000) {
     const play = $('.play'), from = scrollY, start = performance.now(), me = trip = { to }; next = 0;
     const end = () => { trip = null; ended = performance.now(); if (next) step(next); };
     if (calm.matches) { scrollTo({ top: to, behavior: 'instant' }); return end(); }
     requestAnimationFrame(function move(now) {
       if (trip !== me) return; if (!play.isConnected) { trip = null; return; }
-      const p = Math.max(0, Math.min(1, (now - start) / ms)); scrollTo({ top: from + (to - from) * (1 - Math.cos(Math.PI * p ** .85)) / 2, behavior: 'instant' });
+      const p = Math.max(0, Math.min(1, (now - start) / ms)); scrollTo({ top: from + (to - from) * (1 - Math.cos(Math.PI * p ** .65)) / 2, behavior: 'instant' }); follow();
       p < 1 ? requestAnimationFrame(move) : end();
     });
   }
@@ -318,7 +307,7 @@
     const hash = location.hash.replace(/^#\/?/, '');
     let parts; try { parts = hash.split('/').filter(Boolean).map(decodeURIComponent); } catch { parts = ['?']; }
     const [page = 'home', a, ...more] = parts, b = more.join('/');
-    K.unmount(); rest(); comers.forEach(o => o.disconnect()); comers = []; main.querySelectorAll('.fig[data-n]').forEach(halt);
+    K.unmount(); rest(); document.documentElement.classList.remove('has-full'); comers.forEach(o => o.disconnect()); comers = []; main.querySelectorAll('.fig[data-n]').forEach(halt);
     main.className = 'p-' + page.replace(/\W/g, '');
     let tab = page, html;
     if (page === 'keyboard' || page === 'practice') { tab = 'keyboard'; K.mount(main, a || store.get('mode', 'edit'), page === 'keyboard' ? b : '', page === 'practice'); if (a) store.set('mode', a); }
@@ -332,7 +321,6 @@
     }
     document.querySelectorAll('[data-tab]').forEach(x => x.dataset.tab === tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
     document.title = page === 'home' ? 'LowPoly' : `${main.querySelector('h1')?.textContent} | LowPoly`;
-    if (page === 'home') { const back = history.state?.feed; feed(back?.count); if (back) { scrollTo({ top: back.y, behavior: 'instant' }); return true; } }
     if ($('.story')) {
       main.classList.add('p-story'); watch(main.querySelectorAll('[data-view]')); reveal(); beat = shown = -1; trip = touch = null; if ($('.story')) reading($('.story'));
       const y = history.state?.y; if (y) scrollTo({ top: y, behavior: 'instant' }); follow(); if (y) return true;
@@ -406,7 +394,7 @@
   function full(el) {
     if (document.fullscreenElement) document.exitFullscreen();
     else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-    else if (!el.classList.toggle('full') && el.closest('.story')) live.get(el)?.then(v => v?.unzoom());
+    else if (!document.documentElement.classList.toggle('has-full', el.classList.toggle('full')) && el.closest('.story')) live.get(el)?.then(v => v?.unzoom());
   }
   // The gallery opens a picture large, with the others one arrow or swipe away.
   const photo = $('#photo'); let shots = [], nth = 0, swipe = null;
@@ -455,7 +443,6 @@
   });
   document.addEventListener('click', e => {
     const t = e.target, on = s => t.closest(s);
-    if (on('.feed a') && data.models.length) history.replaceState({ feed: { y: scrollY, count: $('.feed').children.length } }, '');
     if (on('.story a[href^="#/"]')) history.replaceState({ y: scrollY }, '');
     if (on('[data-dot]')) { const y = stops()?.[+on('[data-dot]').dataset.dot]; if (y !== undefined) travel(y); else $('.play').querySelectorAll('.beat')[+on('[data-dot]').dataset.dot].scrollIntoView({ block: 'center' }); return; }
     if (on('.gallery a') && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); shots = [...on('.gallery').querySelectorAll('a')]; return grow(shots.indexOf(on('.gallery a'))); }

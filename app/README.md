@@ -23,8 +23,9 @@ Run step 3 again after changing the `.blend`. Your words in `model.md` stay. Obj
 | `notes` | `real-world-scale`, the file names of the notes you used. The note links back to the model |
 | `bevels` | `Yes, 6 mm on 22 boards`, for bevels that were applied and no longer show as modifiers |
 | `turn` | `-30`, the starting angle in degrees |
+| `base` | `barrel`, for a new version of another model. Its reference drawings are shown |
 
-Home shows every model, newest `date` first, and starts again at the end.
+The Models page lists them, newest `date` first. Home is empty for now.
 
 ## A model's page
 The model stays in place while the text from `model.md` scrolls past, and changes form for each step. One scroll, swipe or arrow key goes to the next step. The details follow as cards.

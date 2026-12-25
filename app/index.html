@@ -12,7 +12,7 @@
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preload" href="vendor/rubik.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script>if(/^(#\/?|#\/models\/.+)?$/.test(location.hash))for(const f of['viewer.js','vendor/three.min.js']){const l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.append(l)}</script>
+<script>if(/^#\/models\/.+/.test(location.hash))for(const f of['viewer.js','stages.js','vendor/three.min.js']){const l=document.createElement('link');l.rel='modulepreload';l.href=f;document.head.append(l)}</script>
 </head>
 <body>
 <!-- Turns a drawing on paper into ink only: dark ink for light mode, light ink for dark mode. -->

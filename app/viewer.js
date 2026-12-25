@@ -1,10 +1,10 @@
-// 3D view used on Home and on model pages. Drag to turn; the page keeps scrolling normally.
+// 3D view used on model pages. Drag to turn; the page keeps scrolling normally.
 import * as T from './vendor/three.min.js';
 
 const UP = new T.Vector3(0, 1, 0), RAD = Math.PI / 180, FOV = 30, LIFT = 16;
 const css = (el, n) => getComputedStyle(el).getPropertyValue(n).trim();
 
-// One WebGL context draws every view and copies the result into that view's own canvas.
+// One WebGL context for the whole site. A page shows one view at a time, so its canvas moves along and nothing is copied.
 let gl;
 function shared() {
   if (gl) return gl;
@@ -13,7 +13,7 @@ function shared() {
   renderer.domElement.addEventListener('webglcontextlost', () => { gl = null; dispatchEvent(new Event('viewlost')); }, { once: true });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const pm = new T.PMREMGenerator(renderer), env = pm.fromScene(new T.RoomEnvironment(), .04); pm.dispose();
-  return gl = { renderer, env: env.texture };
+  return gl = { renderer, env: env.texture, owner: null };
 }
 
 // The last few files stay in memory, so a model that comes round again is not downloaded again.
@@ -34,42 +34,34 @@ async function wireFrom(url, count) {
 
 // bare: only the model, with no floor or grid. It zooms only in full screen.
 // start: gives the step and the side to begin with, so the first picture is already in the right place.
-// model: { glb, wire, details, turn } or { cube: true }
-export async function mount(host, model, { mode = 'final', clickToZoom = false, bare = false, calm = false, start, onready } = {}) {
-  const { renderer, env } = shared(), canvas = document.createElement('canvas'), paper = canvas.getContext('2d');
-  canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it${bare ? '. In full screen, plus and minus zoom' : ', plus and minus zoom'}.`);
+// model: { glb, wire, details, turn }
+export async function mount(host, model, { mode = 'final', bare = false, calm = false, start, gone = () => false, onready } = {}) {
+  const mine = shared(), { renderer, env } = mine, canvas = renderer.domElement, me = {};
+  const dress = () => { mine.owner = me; canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it${bare ? '. In full screen, plus and minus zoom' : ', plus and minus zoom'}.`); };
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(FOV, 1), root = new T.Group();
   scene.add(root);
   scene.environment = env; scene.environmentIntensity = .55;
   const key = new T.DirectionalLight('#fff4e6', 2.6), rim = new T.DirectionalLight('#cfe2ff', .9);
   scene.add(key, key.target, rim);
 
-  let dead = false, ready = false, queued = 0;
+  let dead = false, ready = false, queued = 0, steps = null, coast = null, rest, rest2;
   const off = new AbortController(), on = (t, e, f, o = {}) => t.addEventListener(e, f, { signal: off.signal, ...o });
   const dispose = () => {
-    if (dead) return; dead = true; steps?.stop(); off.abort(); sizer.disconnect(); cancelAnimationFrame(queued);
+    if (dead) return; dead = true; steps?.stop(); off.abort(); sizer.disconnect(); cancelAnimationFrame(queued); clearTimeout(rest); clearTimeout(rest2);
     scene.traverse(o => { o.geometry?.dispose(); for (const m of [o.material, o.userData.own].flat().filter(Boolean)) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
-    key.shadow.map?.dispose(); canvas.remove();
+    key.shadow.map?.dispose(); if (mine.owner === me) { canvas.remove(); mine.owner = null; }
   };
   const sizer = new ResizeObserver(() => size());
 
   const clay = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: .8, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   let wire = null;
   try {
-    if (model.cube) {
-      const m = new T.Mesh(new T.BoxGeometry(2, 2, 2), new T.MeshStandardMaterial({ color: '#c9c7c2', roughness: .6 })); m.position.y = 1; root.add(m);
-      wire = new T.BufferGeometry();
-      const c = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1], [-1, 2, -1], [1, 2, -1], [1, 2, 1], [-1, 2, 1]];
-      wire.setAttribute('position', new T.BufferAttribute(new Float32Array(c.flat()), 3));
-      wire.setIndex([0, 1, 1, 2, 2, 3, 3, 0, 4, 5, 5, 6, 6, 7, 7, 4, 0, 4, 1, 5, 2, 6, 3, 7]);
-    } else {
-      const [gltf, w] = await Promise.all([bytes(model.glb).then(b => new T.GLTFLoader().parseAsync(b, '')), model.wire && model.details?.wire ? wireFrom(model.wire, model.details.wire) : null]);
-      root.add(gltf.scene); wire = w;
-    }
+    const [gltf, w] = await Promise.all([bytes(model.glb).then(b => new T.GLTFLoader().parseAsync(b, '')), model.wire && model.details?.wire ? wireFrom(model.wire, model.details.wire) : null]);
+    root.add(gltf.scene); wire = w;
   } catch (e) { dispose(); throw e; }
   if (dead) return null;
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(true); root.traverse(o => { o.matrixAutoUpdate = false; });
   const meshes = []; root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; meshes.push(o); } });
 
   const lines = new T.Group(), ink = new T.LineBasicMaterial(); lines.visible = false; scene.add(lines);
@@ -94,22 +86,31 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   key.castShadow = true; key.shadow.autoUpdate = false; key.shadow.needsUpdate = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 4; key.shadow.normalBias = R * .01;
   Object.assign(key.shadow.camera, { left: -R * 1.6, right: R * 1.6, top: R * 1.6, bottom: -R * 1.6, near: R * .1, far: R * 10 });
 
-  let steps = null, coast = null;
+  // If this computer cannot keep up while things move, the picture gets fewer pixels. It is sharp again as soon as it rests.
+  let W = 0, H = 0, quality = 1, last = 0, pace = 0, count = 0, before = 0, settled = false;
+  const pixels = q => { const w = Math.round(W * q), h = Math.round(H * q); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false); };
+  function keepUp(now) {
+    const gap = now - last; last = now; if (gap <= 0 || gap > 120) { count = 0; return; }
+    pace = count++ ? pace + (gap - pace) * .15 : gap; if (settled || count < 20) return;
+    if (before && pace > before * .9) { quality = Math.min(1, quality + .2); settled = true; }
+    else if (pace > 22 && quality > .55) { before = pace; quality -= .2; count = 0; }
+    else before = 0;
+  }
   const draw = now => {
-    queued = 0; if (dead) return;
+    queued = 0; if (dead || mine.owner !== me) return;
+    if (now) keepUp(now);
+    pixels(now ? quality : 1); clearTimeout(rest); if (now && quality < 1) rest = setTimeout(() => { if (!queued) draw(); }, 160);
     if (coast) { const n = now ?? performance.now(), dt = Math.min(.05, (n - coast.t) / 1000); coast.t = n; turn(coast.x * dt, coast.y * dt); const k = Math.exp(-dt * 4.2); coast.x *= k; coast.y *= k; if (Math.hypot(coast.x, coast.y) < .03) coast = null; }
     const move = steps?.tick(now ?? performance.now()); if (move?.shape) key.shadow.needsUpdate = true; if (move?.busy) queued = requestAnimationFrame(draw);
     const d = R / Math.sin(FOV / 2 * RAD) * Math.max(1.1, 1.04 / camera.aspect) * cam.z * cam.s, eye = ball.center.clone().add(cam.at);
     camera.position.set(Math.sin(cam.a) * Math.cos(cam.e), Math.sin(cam.e), Math.cos(cam.a) * Math.cos(cam.e)).multiplyScalar(d).add(eye);
     camera.up.copy(UP); camera.lookAt(eye); camera.near = Math.max(d - R * 6, R * .01); camera.far = d + R * 10;
-    const off = document.fullscreenElement === host || host.classList.contains('full') ? 0 : cam.x; camera.setViewOffset(canvas.width, canvas.height, -off * canvas.width, 0, canvas.width, canvas.height);
+    const off = document.fullscreenElement === host || host.classList.contains('full') ? 0 : cam.x; camera.setViewOffset(W, H, -off * W, 0, W, H);
     grid.visible = floor.visible = !bare && cam.e > -.02;
-    const big = renderer.domElement; if (big.width !== canvas.width || big.height !== canvas.height) renderer.setSize(canvas.width, canvas.height, false);
     renderer.render(scene, camera);
-    paper.clearRect(0, 0, canvas.width, canvas.height); paper.drawImage(renderer.domElement, 0, 0);
   };
   const ask = () => { queued ||= requestAnimationFrame(draw); };
-  function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(devicePixelRatio, 2), W = Math.round(w * k), H = Math.round(h * k); if (canvas.width === W && canvas.height === H) return; canvas.width = W; canvas.height = H; camera.aspect = w / h; if (ready) { cancelAnimationFrame(queued); draw(); } }
+  function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(devicePixelRatio, 2), x = Math.round(w * k), y = Math.round(h * k); if (W === x && H === y) return; W = x; H = y; camera.aspect = w / h; if (ready) { cancelAnimationFrame(queued); draw(); } }
   const turn = (x, y) => { cam.a -= x; cam.e = Math.max(-1.45, Math.min(1.5, cam.e + y)); steps?.held(); ask(); };
   const canZoom = () => !bare || document.fullscreenElement === host || host.classList.contains('full');
   const api = {
@@ -117,7 +118,7 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
     zoom(f) { if (!canZoom()) return; cam.z = Math.max(.25, Math.min(2.5, cam.z * f)); ask(); },
     unzoom() { cam.z = 1; ask(); },
     stage(b, x, snap) { coast = null; steps?.go(b, x, snap); },
-    toward(b, x, k) { steps?.toward(b, x, k); },
+    toward(b, x, k) { if (b && k && !down.size) coast = null; steps?.toward(b, x, k); },
     reset() { Object.assign(cam, home); ask(); },
     mode(m) { for (const o of meshes) o.material = m === 'final' ? o.userData.own : clay; lines.visible = m === 'topology'; ask(); },
     theme() { grid.material.color = new T.Color(css(host, '--grid')); ink.color = new T.Color(css(host, '--wire')); steps?.theme(css(host, '--bg'), css(host, '--fg')); ask(); },
@@ -125,18 +126,17 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   };
 
   if (bare) on(document, 'fullscreenchange', () => { if (!document.fullscreenElement) api.unzoom(); });
-  const down = new Map(), speed = { x: 0, y: 0, t: 0 }; let gap = 0, armed = !clickToZoom;
-  on(canvas, 'pointerleave', () => { armed = !clickToZoom; });
-  on(canvas, 'pointerdown', e => { if (e.button) return; armed = true; down.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); gap = 0; coast = null; speed.x = speed.y = 0; speed.t = e.timeStamp; });
+  const down = new Map(), speed = { x: 0, y: 0, t: 0 }; let gap = 0;
+  on(canvas, 'pointerdown', e => { if (e.button) return; down.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); steps?.grip(true); gap = 0; coast = null; speed.x = speed.y = 0; speed.t = e.timeStamp; });
   on(canvas, 'pointermove', e => {
     const p = down.get(e.pointerId); if (!p) return;
     const x = e.clientX - p[0], y = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]);
     if (down.size === 2) { const [a, b] = [...down.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) api.zoom(gap / g); gap = g; }
     else { turn(x * .0085, y * .0085); const s = Math.max(.008, (e.timeStamp - speed.t) / 1000), k = Math.min(1, s / .05); speed.x += (x * .0085 / s - speed.x) * k; speed.y += (y * .0085 / s - speed.y) * k; speed.t = e.timeStamp; }
   });
-  for (const t of ['pointerup', 'pointercancel']) on(canvas, t, e => { const one = down.delete(e.pointerId) && !down.size && !gap; gap = 0; if (one && t === 'pointerup' && !calm && e.timeStamp - speed.t < 60 && Math.hypot(speed.x, speed.y) > .3) { coast = { x: Math.max(-7, Math.min(7, speed.x)), y: Math.max(-3, Math.min(3, speed.y)), t: performance.now() }; ask(); } });
-  // The wheel zooms. In the Home feed it scrolls the page until the model is clicked, so scrolling never gets stuck.
-  on(canvas, 'wheel', e => { if (!canZoom() || !armed && !e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0015)); }, { passive: false });
+  for (const t of ['pointerup', 'pointercancel']) on(canvas, t, e => { const one = down.delete(e.pointerId) && !down.size && !gap; gap = 0; if (!down.size) steps?.grip(false); if (one && t === 'pointerup' && !calm && e.timeStamp - speed.t < 60 && Math.hypot(speed.x, speed.y) > .3) { coast = { x: Math.max(-7, Math.min(7, speed.x)), y: Math.max(-3, Math.min(3, speed.y)), t: performance.now() }; ask(); } });
+  // The wheel zooms where zoom is allowed. Elsewhere it scrolls the page.
+  on(canvas, 'wheel', e => { if (!canZoom()) return; e.preventDefault(); api.zoom(Math.exp(Math.max(-100, Math.min(100, e.deltaY * (e.deltaMode ? 33 : 1))) * .0015)); }, { passive: false });
   on(canvas, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const s = 12 * RAD, k = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s] }[e.key];
@@ -151,10 +151,24 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   }
   size(); api.theme(); api.mode(mode); cancelAnimationFrame(queued); queued = 0;
   // Shaders are prepared in the background, so the page does not freeze. The picture stays until then.
-  await renderer.compileAsync(scene, camera).catch(() => {});
+  // At the start of a page only the finished model is needed, the other forms follow later.
+  const first = steps && start?.()[0] === model.stages.intro ? root.parent : scene;
+  await renderer.compileAsync(first, camera, scene).catch(() => {});
   if (dead) return null;
   const from = steps && start?.(); if (from) { size(); steps.go(...from, true); cancelAnimationFrame(queued); queued = 0; }
-  ready = true; host.append(canvas); size(); sizer.observe(host); draw();
+  if (gone()) { dispose(); return null; }
+  dress(); ready = true; host.append(canvas); pixels(1); size(); sizer.observe(host); draw();
+  // Every other form is drawn once while nothing moves, and painted over at once. So the first scroll does not wait for the graphics card.
+  const forms = steps?.forms() || [];
+  const later = first === scene ? Promise.resolve() : renderer.compileAsync(scene, camera).catch(() => {});
+  later.then(function prepare() {
+    if (!forms.length || dead) return;
+    rest2 = setTimeout(() => {
+      if (dead || mine.owner !== me) return;
+      if (!queued && !down.size) { const show = forms.shift(); show(true); renderer.render(scene, camera); show(false); key.shadow.needsUpdate = true; draw(); }
+      prepare();
+    }, 120);
+  });
   onready?.(api);
   return api;
 }

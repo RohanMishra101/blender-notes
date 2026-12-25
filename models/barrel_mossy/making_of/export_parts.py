@@ -1,17 +1,11 @@
-"""The barrel in plain colors, for the site.
-blender -b models/barrel_mossy/barrel_mossy.blend --python models/barrel_mossy/making_of/export_parts.py   The .blend is not saved."""
-import bpy, os
-out = os.path.normpath(os.path.join(os.path.dirname(bpy.data.filepath), '../../app/content/models/barrel-mossy/stages/parts.glb'))
-bar = bpy.data.objects['barrel_mossy']
-def plain(name, rgb):
-    m = bpy.data.materials.new(name); b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (*rgb, 1); b.inputs['Roughness'].default_value = .85; return m
-wood, metal = plain('wood_plain', (.28, .135, .055)), plain('metal_plain', (.11, .12, .11))
-# Metal faces are the ones whose texture is metallic (blue channel).
-im = next(n.image for n in bar.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE' and 'metallic' in n.image.name); w, h = im.size; px = im.pixels[:]; uv = bar.data.uv_layers[0].data
-bar.data.materials.clear(); bar.data.materials.append(wood); bar.data.materials.append(metal)
-for p in bar.data.polygons:
-    u = sum(uv[i].uv[0] for i in p.loop_indices) / len(p.loop_indices); v = sum(uv[i].uv[1] for i in p.loop_indices) / len(p.loop_indices)
-    p.material_index = int(px[(int(v * h) * w + int(u * w)) * im.channels + 2] > .1)
-bar.name = 'barrel'
-bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_animations=False, export_yup=True, export_texcoords=False)
-print('CHK', os.path.getsize(out))
+"""The mossy barrel's 32 parts for the site: the parts of the wooden barrel in darker, older colors.
+python models/barrel_mossy/making_of/export_parts.py   Run it after models/barrel/making_of/export_parts.py."""
+import json, os, struct
+here = os.path.dirname(os.path.abspath(__file__)); site = os.path.normpath(os.path.join(here, '../../../app/content/models'))
+OLD = {'wood': (.28, .135, .055), 'metal': (.075, .085, .078), 'metal_light': (.15, .165, .15), 'inside_dark': (.03, .014, .006)}
+data = open(os.path.join(site, 'barrel/stages/parts.glb'), 'rb').read()
+size = struct.unpack('<I', data[12:16])[0]; doc = json.loads(data[20:20 + size]); rest = data[20 + size:]
+for m in doc['materials']: m['pbrMetallicRoughness']['baseColorFactor'] = [*OLD[m['name']], 1]
+text = json.dumps(doc, separators=(',', ':')).encode(); text += b' ' * (-len(text) % 4)
+with open(os.path.join(site, 'barrel-mossy/stages/parts.glb'), 'wb') as f:
+    f.write(struct.pack('<4sII', b'glTF', 2, 20 + len(text) + len(rest)) + struct.pack('<I4s', len(text), b'JSON') + text + rest)

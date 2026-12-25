@@ -64,8 +64,11 @@ function build() {
     const file = f => web(path.join(dir, f)), has = f => fs.existsSync(path.join(dir, f));
     const details = has('details.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'details.json'), 'utf8')) : undefined;
     if (details) { delete details.warnings; details.textures = (details.textures || []).filter(t => has(t.file)).map(t => ({ ...t, file: file(t.file) })); if (details.uv?.file) details.uv.file = file(details.uv.file); }
-    const refs = list(path.join(dir, 'references')).filter(f => /\.(webp|png|jpe?g)$/i.test(f)).map(f => file('references/' + f));
-    return { ...entry(path.join(dir, 'model.md'), d), image: image && file(image), model: glb && file(glb), wire: has('wire.bin') ? file('wire.bin') : undefined, details, refs,
+    const page = entry(path.join(dir, 'model.md'), d);
+    // A model made from another one (`base`) shows the drawings of that one.
+    const drawn = has('references') || !page.base ? dir : at('content/models', page.base);
+    const refs = list(path.join(drawn, 'references')).filter(f => /\.(webp|png|jpe?g)$/i.test(f)).map(f => web(path.join(drawn, 'references', f)));
+    return { ...page, image: image && file(image), model: glb && file(glb), wire: has('wire.bin') ? file('wire.bin') : undefined, details, refs,
       stages: has('stages/stages.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'stages/stages.json'), 'utf8')) : undefined, parts: has('stages/parts.glb') ? file('stages/parts.glb') : undefined };
   }).sort(byDate);
   const sheets = list(at('content/cheatsheet')).filter(f => f.endsWith('.md')).sort().map(f => sheet(at('content/cheatsheet', f)));
