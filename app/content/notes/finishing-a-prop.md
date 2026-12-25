@@ -1,6 +1,5 @@
 ---
 title: Finishing a prop for a game
-phase: 1
 date: 2026-12-23
 tags: workflow, join, origin, export, crate
 summary: Keep the editable parts, and make one clean joined copy for the game.

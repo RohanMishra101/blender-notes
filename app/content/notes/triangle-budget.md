@@ -1,6 +1,5 @@
 ---
 title: Triangle budget
-phase: 1
 date: 2026-12-23
 tags: triangles, optimization, topology, crate
 summary: Spend triangles on the outline and delete the faces nobody can see.

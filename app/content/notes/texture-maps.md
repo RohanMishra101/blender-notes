@@ -1,6 +1,5 @@
 ---
 title: Texture maps
-phase: 4
 date: 2026-12-23
 tags: PBR, base color, normal map, roughness, metallic, texture, crate
 summary: Each image tells the light something different about the surface.

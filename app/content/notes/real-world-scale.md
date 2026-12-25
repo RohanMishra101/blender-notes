@@ -1,6 +1,5 @@
 ---
 title: Real-world scale
-phase: 1
 date: 2026-12-22
 tags: units, apply transforms, size, dimensions
 summary: Set the size first, apply the scale, then add detail.

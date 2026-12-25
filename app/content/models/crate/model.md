@@ -1,6 +1,5 @@
 ---
 title: Wooden crate
-phase: 1
 date: 2026-12-23
 about: A stylized crate built board by board, with real planks, a split rail and one bent nail.
 tools: Loop Cut, Bevel modifier, Join, UV Unwrap, Bake

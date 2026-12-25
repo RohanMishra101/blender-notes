@@ -1,78 +1,66 @@
 # Working with Claude
 
-**You make the models. Claude guides, prepares and checks.**
+**You direct. Claude builds in Blender on this PC, and explains.**
+
+Updated 2026-12-24. Before this, the plan was to model everything by hand with Claude as a helper.
 
 ## 1. The rules
-1. **You model, texture, rig and animate** everything that goes into a game or your portfolio.
-2. **No AI generators.** No image-to-3D, AI images, AI textures or auto-riggers.
-3. **Local files and programs.** Work happens on this PC in Blender, Krita and Godot. Claude helps by running scripts in those programs.
-4. **Claude's files are references.** They go in `references/`, their names start with `ref_`, and they never ship.
-5. **Hints before answers.** Try first, then ask for the next step, not the finished result.
-
-Claude itself needs an internet connection. Your models, textures and scripts stay on this PC, except for what you or Claude open in a chat, such as a screenshot.
+1. **You decide.** You choose what to make, how it should look, and when it is good enough.
+2. **Claude builds** the model, UVs, textures, rig or animation with scripts in Blender.
+3. **You learn the idea behind each step.** Claude explains it in simple words, and it becomes a note in the app.
+4. **No online AI generators.** No image-to-3D, AI images or auto-riggers. Everything is made in Blender on this PC, and stays editable.
+5. **One step at a time.** You see each step before the next one starts, because early changes are cheap.
 
 ## 2. Who does what
 
 | Stage | You | Claude |
 |---|---|---|
-| **Idea** | Choose the subject and style | Asks questions, suggests shapes to exaggerate |
-| **Reference** | Collect photos, sketch, decide the design | Builds a simple low-poly reference in Blender, with sizes and views |
-| **Modeling** | All of it | Splits it into steps, explains tools, helps when you're stuck |
-| **UVs** | Mark seams, unwrap, pack | Makes checker textures, points out stretching |
-| **Texture** | Choose colors, paint | Lays out palette swatches, makes simple tileable bases, checks light and dark |
-| **Rigging** | Place bones, paint weights | Plans the bone list, explains problems, scripts renaming |
-| **Animation** | Pose and time every key | Makes a pose and timing chart, builds a rough stick-figure example, reviews your frames |
-| **Checking** | Fix what is found | Measures scale, origin, names, triangles and mesh errors |
-| **Export** | Judge it in Godot | Writes the export script, explains import errors |
+| **Idea** | Choose the subject and style | Suggests shapes, sizes and what the model teaches |
+| **Rough shape** | Pick between versions | Builds 2–3 simple versions to compare |
+| **Modeling** | Turn it around and say what looks wrong | Builds and fixes it, and checks the mesh |
+| **UVs** | Know what seams and stretching are, look at the checker picture | Unwraps, packs, measures stretching |
+| **Texture** | Choose colors and style from previews | Makes and bakes the textures |
+| **Rigging and animation** | Watch it move and say what feels wrong | Builds bones, weights and key poses |
+| **Checking** | Judge how it looks | Measures scale, origin, names, triangles and mesh errors |
+| **Showing it** | Decide what is published | Adds it to the app with its notes |
 
-## 3. A session with Claude (one prop)
-1. **Brief.** Say what you're making, for which game, and how long you have.
-2. **Reference.** Look at real photos first. Then ask for a low-poly reference if you need one.
-3. **Plan.** Ask for 4–6 steps, and say which concept you're practicing.
-4. **Model.** Close the reference file and work from its rendered views, so you build it instead of tracing vertices.
-5. **Check in halfway,** at the blockout. Proportions are cheap to fix here.
-6. **Critique.** Show front, three-quarter and wireframe views. Get one fix, make it, repeat.
-7. **Finish.** Run the checker, view it in Godot and score it.
-8. **Write one note** in `app/content/notes/`: the idea, the steps and your mistake, in your own words. Five minutes is enough. Claude can tidy it, take the cover image and add the model to the gallery.
+## 3. A session (one model)
+1. **Find references** you like and give them to Claude. Say what you like in each one.
+2. **Get a reference drawing.** Claude draws the model from your references, with views and sizes. Change it until you like it.
+3. **Build step by step** in plain colors, with your OK after each step. Fix the shape now, not after texturing.
+4. **See the textures,** in Solid, Material Preview and Rendered view.
+5. **Ask "why?"** about anything you don't understand.
+6. **Add it to the app,** with a note for each new idea.
 
-## 4. Things to ask
+## 4. How to give good directions
 
-**A low-poly reference**
-> Build a low-poly reference of a [prop] in Blender for [game], about [N] triangles, real size [W × D × H]. Save it in `references/` as `ref_[prop].blend` and render front, side, top and three-quarter views. Tell me the 3 shapes that make it readable.
+| Instead of | Say |
+|---|---|
+| "It looks bad" | "The inner box feels static. Make it from real planks" |
+| "Fix the edges" | "I don't like the white lines around the edges" |
+| "More detail" | "Only 3 lines on this board" |
 
-**The next step**
-> I'm modeling a [prop] and I've finished [step]. Here is a screenshot. What should I do next, and why? Don't do it for me.
+Name the **part**, say **what you see**, then **what you want**. A screenshot with the problem marked works best.
 
-**When stuck**
-> This shades badly / this edge pinches. Here is the wireframe. Give me a hint first. If I'm still stuck, explain the fix.
+## 5. How your part grows
+Claude's help does not shrink. What you can decide by yourself grows.
 
-**A critique**
-> Score silhouette, shape appeal, geometry, shading and color, and game-readiness from 0 to 2. Name the one most important fix and why.
-
-**Texture help**
-> Make a 128 × 128 palette from these colors, with spare cells, and show it in grayscale.
-
-**Animation help**
-> I'm animating a [walk]. Give me the key poses with frame numbers at 24 fps, and what each pose must show. I'll pose it.
-
-## 5. How the help shrinks
-
-| Phase | Claude gives you | You do without |
-|---|---|---|
-| **1** | References and step-by-step plans | — |
-| **2** | References for the first 3 props, then critique only | Step-by-step plans |
-| **3** | Measurements and an export script | References for simple pieces |
-| **4** | Explanations of sculpting, retopology and baking; texture bases | Help with modeling basics |
-| **5** | Bone plan, pose chart, frame-by-frame review | Help with textures |
-| **6** | Checks and critique | Everything else |
-
-If you still need step-by-step plans in Phase 3, go back and redo two Phase 1 props without help. That's normal.
+| Phase | You can |
+|---|---|
+| **1** | Say what is wrong with a shape, and choose a triangle budget |
+| **2** | Choose a palette and keep a whole set in one style |
+| **3** | Write the size rules for a kit before anything is built |
+| **4** | Judge a sculpt and say if a baked texture is worth it |
+| **5** | Say why a movement feels wrong: timing, weight or pose |
+| **6** | Choose your best pieces and explain how each was made |
 
 ## 6. What Claude can get wrong
-- It can misread a screenshot. Confirm anything about geometry in Blender.
-- Its references are simple and can look stiff. Real photos are better for shape and character.
-- It can't feel whether an animation has weight. Watch it in motion yourself.
-- Read a script before you run it, and keep a copy of your file.
+- **Soft, natural shapes and movement** are harder to make with scripts than boards and boxes. Expect more rounds in Phases 4 and 5.
+- It can call something finished that looks wrong to you. Your eye decides.
+- It can misread a screenshot. Name the part you mean.
+- If Blender is open while Claude changes the file, it reloads by itself when you are in Object Mode. If it does not, use File → Revert before you save.
 
-## 7. Publishing
-Keep a short note of what Claude made for each asset, such as a palette or a texture base. itch.io requires asset packs that contain AI-generated material to be tagged ([guidelines](https://itch.io/docs/creators/quality-guidelines)). If only your own work ships, there may be nothing to tag, but check the rule before publishing.
+## 7. Publishing and honesty
+- Say that the models were **directed by you and built with AI**. Don't present them as modeled by hand.
+- itch.io asks for asset packs with AI-made material to be tagged ([guidelines](https://itch.io/docs/creators/quality-guidelines)). That now applies to every model here. Check the current rule before publishing.
+- Game jams, clients and stores have their own AI rules. Check them first.

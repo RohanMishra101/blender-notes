@@ -1,0 +1,89 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  0.7404,
+  0.7844,
+  0.906
+ ],
+ "mesh": {
+  "verts": 923,
+  "edges": 1650,
+  "faces": 751,
+  "tris": 1588,
+  "quads": 678,
+  "triangles": 20,
+  "ngons": 53
+ },
+ "checks": {
+  "open": 210,
+  "shared": 0,
+  "loose": 0
+ },
+ "smooth": 0.0,
+ "objects": [
+  {
+   "name": "barrel_mossy",
+   "size": [
+    0.7404,
+    0.7844,
+    0.906
+   ],
+   "faces": 751,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "barrel_mossy",
+   "color": null,
+   "roughness": null,
+   "metallic": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "barrel_mossy_basecolor.png",
+   "use": [
+    "Base Color"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/barrel-mossy-basecolor.webp"
+  },
+  {
+   "name": "barrel_mossy_roughness_metallic.png",
+   "use": [
+    "Metallic",
+    "Roughness"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/barrel-mossy-roughness-metallic.webp"
+  },
+  {
+   "name": "barrel_mossy_normal.png",
+   "use": [
+    "Normal"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/barrel-mossy-normal.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 923,
+  "edges": 1650
+ },
+ "warnings": []
+}

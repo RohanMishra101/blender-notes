@@ -1,6 +1,5 @@
 ---
 title: Modeling from drawings
-phase: 1
 date: 2026-12-23
 tags: reference, views, proportion, crate
 summary: Use each view for what it shows best, because drawings never agree perfectly.

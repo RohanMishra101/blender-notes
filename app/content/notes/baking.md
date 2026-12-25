@@ -1,6 +1,5 @@
 ---
 title: Baking
-phase: 4
 date: 2026-12-23
 tags: bake, Cycles, texture, ambient occlusion, normal map, crate
 summary: Save something slow or complicated into a simple image.

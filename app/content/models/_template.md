@@ -1,6 +1,5 @@
 ---
 title: Wooden crate
-phase: 1
 date: 2026-12-22
 about: A crate at real size, with bevels that catch the light.
 minutes: 45

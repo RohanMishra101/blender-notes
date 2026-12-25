@@ -1,6 +1,5 @@
 ---
 title: UV unwrapping
-phase: 2
 date: 2026-12-23
 tags: UV, seam, unwrap, island, texel density, crate
 summary: Lay the surface flat so an image can fit on it.

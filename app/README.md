@@ -10,7 +10,7 @@ Double-click `open-notes.cmd`. Refresh the page after editing. It needs Node.js 
 On the Keyboard page your keys go to the keyboard. Press `Esc` first, then `H`, `N`, `C` or `M`.
 
 ## Add a model
-1. Save the file in its phase, in a folder of its own: `PHASES/phase-1-fundamentals/crate/crate.blend`. The file name becomes the name on the site.
+1. Save the file in a folder of its own: `models/crate/crate.blend`. The file name becomes the name on the site.
 2. Put reference pictures beside it in `references/`, or in the project's `references/crate/`. They appear on the model's page. Only add pictures you may publish.
 3. Drop the `.blend` on `add-model.cmd`. It reads the size, topology, bevels, modifiers, materials, textures and UVs, and makes the 3D file and the cover. It never changes the `.blend`.
 4. Write what the file cannot tell in `content/models/crate/model.md`: `about`, `minutes`, `tools`, `shortcuts`, and the steps under "How I made it".
@@ -51,7 +51,6 @@ At the top of the file, `skip` names parts that are never shown, `rims` the part
 | Picture for a note | `content/images/`, then `![What it shows](../images/name.png)` |
 | Cheat sheet entry | A table row in `content/cheatsheet/` |
 | Blender shortcut | A row in `content/cheatsheet/1-shortcuts.md`. It appears on the keyboard and in practice too |
-| Phase or prop list | `content/phases.json` |
 
 Files starting with `_` are ignored.
 

@@ -1,6 +1,5 @@
 ---
 title: Build from separate parts
-phase: 1
 date: 2026-12-23
 tags: workflow, modeling, join, crate
 summary: Model planks as planks. Join them only at the end.

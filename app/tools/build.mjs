@@ -69,8 +69,7 @@ function build() {
       stages: has('stages/stages.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'stages/stages.json'), 'utf8')) : undefined, parts: has('stages/parts.glb') ? file('stages/parts.glb') : undefined };
   }).sort(byDate);
   const sheets = list(at('content/cheatsheet')).filter(f => f.endsWith('.md')).sort().map(f => sheet(at('content/cheatsheet', f)));
-  const phases = JSON.parse(fs.readFileSync(at('content/phases.json'), 'utf8'));
-  fs.writeFileSync(at('data.js'), 'window.SITE = ' + JSON.stringify({ notes, sheets, models, phases }).replace(/</g, '\\u003c') + ';\n');
+  fs.writeFileSync(at('data.js'), 'window.SITE = ' + JSON.stringify({ notes, sheets, models }).replace(/</g, '\\u003c') + ';\n');
   return `${notes.length} notes, ${sheets.reduce((n, s) => n + s.groups.reduce((a, g) => a + g.items.length, 0), 0)} cheat sheet entries, ${models.length} models`;
 }
 console.log('Built: ' + build());

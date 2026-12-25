@@ -1,0 +1,44 @@
+{
+ "sets": {},
+ "unfoldTurn": 0,
+ "intro": {
+  "turn": 28,
+  "states": [
+   {
+    "layer": "final"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "turn": 28,
+   "up": 18,
+   "zoom": 1.1,
+   "states": [
+    {
+     "focus": "barrel"
+    }
+   ]
+  },
+  {
+   "turn": 205,
+   "up": 14,
+   "zoom": 1.1,
+   "states": [
+    {
+     "layer": "final"
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 30,
+   "zoom": 1.2,
+   "states": [
+    {
+     "layer": "final"
+    }
+   ]
+  }
+ ]
+}

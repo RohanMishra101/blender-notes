@@ -1,0 +1,143 @@
+{
+ "sets": {
+  "planks": [
+   "plank_.*"
+  ],
+  "lid": [
+   "lid_.*"
+  ],
+  "bands": [
+   "band_.*",
+   "joint_.*"
+  ],
+  "bolts": [
+   "bolt_.*"
+  ]
+ },
+ "rims": "planks lid bands",
+ "sideways": "plank_.*|joint_.*|bolt_.*",
+ "unfoldTurn": 0,
+ "intro": {
+  "turn": 28,
+  "states": [
+   {
+    "layer": "final"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "turn": 28,
+   "up": 14,
+   "states": [
+    {
+     "layer": "drawing"
+    }
+   ]
+  },
+  {
+   "turn": 34,
+   "up": 24,
+   "zoom": 1.1,
+   "states": [
+    {
+     "focus": "planks"
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 34,
+   "zoom": 1.16,
+   "states": [
+    {
+     "focus": "lid",
+     "out": {
+      "lid": 0.5
+     }
+    }
+   ]
+  },
+  {
+   "turn": 205,
+   "up": 14,
+   "zoom": 1.05,
+   "states": [
+    {
+     "focus": "bands",
+     "mark": true
+    }
+   ]
+  },
+  {
+   "turn": 200,
+   "up": 14,
+   "zoom": 1.02,
+   "states": [
+    {
+     "focus": "bolts",
+     "mark": true,
+     "out": {
+      "bolts": 0.16
+     }
+    }
+   ]
+  },
+  {
+   "turn": 34,
+   "up": 24,
+   "zoom": 0.94,
+   "states": [
+    {
+     "focus": "planks lid bands",
+     "rims": true
+    }
+   ]
+  },
+  {
+   "turn": 40,
+   "up": 22,
+   "zoom": 1.42,
+   "states": [
+    {
+     "out": {
+      "inside": 0,
+      "lid": 0.75,
+      "planks": 0.36,
+      "band_top": 0.9,
+      "band_bottom": 0.9,
+      "bolts": 0.95,
+      "joint_.*": 0.7
+     }
+    }
+   ]
+  },
+  {
+   "layer": "uv",
+   "every": 1.5,
+   "states": [
+    {
+     "turn": 28
+    },
+    {
+     "unfold": 1,
+     "turn": 0,
+     "up": 0
+    }
+   ]
+  },
+  {
+   "up": 18,
+   "every": 1.5,
+   "states": [
+    {
+     "turn": 40
+    },
+    {
+     "layer": "final",
+     "turn": 24
+    }
+   ]
+  }
+ ]
+}

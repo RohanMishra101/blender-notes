@@ -1,6 +1,5 @@
 ---
 title: Overlapping boards and flickering
-phase: 1
 date: 2026-12-23
 tags: z-fighting, overlap, crate
 summary: Push ends inside the other board and never line two surfaces up exactly.

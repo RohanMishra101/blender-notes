@@ -93,10 +93,8 @@ main.p-story{max-width:none;padding:0 0 5rem;--screen:calc(100svh - var(--nav))}
 .step,.card,.told>h2,.part>h2{transition:opacity .6s,transform .7s cubic-bezier(.2,.8,.3,1)}.wait{opacity:0;transform:translateY(28px)}
 .step .words,.step .fig{transition:transform .8s cubic-bezier(.2,.8,.3,1)}.step.wait .words{transform:translateX(-36px)}.step.wait .fig{transform:translateX(36px) scale(.94)}.step.wait:nth-child(even) .words{transform:translateX(36px)}.step.wait:nth-child(even) .fig{transform:translateX(-36px) scale(.94)}
 main:has(.view.full){position:relative;z-index:20}
-.plan{margin-top:2.5rem}
 [data-pinned]:not(:empty){margin-bottom:2.25rem}
 progress{appearance:none;display:block;width:100%;height:.6rem;margin:.7rem 0;border:0;border-radius:9px;overflow:hidden;background:var(--line)}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--sel)}progress::-moz-progress-bar{background:var(--sel)}
-.phases{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden}.phases details+details{border-top:1px solid var(--line)}
 summary{display:flex;align-items:center;gap:1rem;padding:.75rem 1.1rem;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{background:var(--raise)}summary:focus-visible{outline-offset:-3px}
 .num{display:grid;place-items:center;width:2.1rem;height:2.1rem;flex:none;border-radius:7px;background:var(--cap);border:1px solid var(--line);border-bottom:3px solid var(--edge);font-weight:600}
 details[open] .num{background:var(--sel);color:var(--on-sel);border-color:var(--sel)}
@@ -205,8 +203,8 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   ::view-transition-group(tab){animation-duration:.42s;animation-timing-function:cubic-bezier(.3,.9,.3,1);z-index:2}::view-transition-group(bar){z-index:1}
   .still::view-transition-old(root),.still::view-transition-new(root){animation:none}.still::view-transition-new(root){animation:arrive-only .3s ease both}.still::view-transition-group(shot){animation-duration:.42s;animation-timing-function:cubic-bezier(.3,.9,.3,1);z-index:3}
   @keyframes leave{to{opacity:0;transform:translateY(-10px)}}@keyframes arrive{from{opacity:0;transform:translateY(22px)}}@keyframes arrive-only{from{opacity:0}}
-  .fresh :is(.list>li,.phases>details,.shelf>*){animation:arrive .55s cubic-bezier(.2,.8,.3,1) backwards}
-  .fresh :is(.list>li,.phases>details,.shelf>*):nth-child(2){animation-delay:.05s}.fresh :is(.list>li,.phases>details,.shelf>*):nth-child(3){animation-delay:.1s}.fresh :is(.list>li,.phases>details,.shelf>*):nth-child(4){animation-delay:.15s}.fresh :is(.list>li,.phases>details,.shelf>*):nth-child(5){animation-delay:.2s}.fresh :is(.list>li,.phases>details,.shelf>*):nth-child(n+6){animation-delay:.25s}
+  .fresh :is(.list>li,.shelf>*){animation:arrive .55s cubic-bezier(.2,.8,.3,1) backwards}
+  .fresh :is(.list>li,.shelf>*):nth-child(2){animation-delay:.05s}.fresh :is(.list>li,.shelf>*):nth-child(3){animation-delay:.1s}.fresh :is(.list>li,.shelf>*):nth-child(4){animation-delay:.15s}.fresh :is(.list>li,.shelf>*):nth-child(5){animation-delay:.2s}.fresh :is(.list>li,.shelf>*):nth-child(n+6){animation-delay:.25s}
   .btn,.source a,.card>a,.tools button,.modes button,.zoom button{transition:transform .25s cubic-bezier(.2,.8,.3,1),background-color .15s,border-color .15s,color .15s}.btn:active,.source a:active,.tools button:active,.zoom button:active{transform:scale(.95)}
   @media (hover:hover){.source a:hover,.card>a:hover{transform:translateY(-2px)}}
   dialog:not(#photo)[open]{transition:opacity .22s,transform .3s cubic-bezier(.2,.8,.3,1)}@starting-style{dialog:not(#photo)[open]{opacity:0;transform:translateY(-12px) scale(.98)}}

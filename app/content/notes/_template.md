@@ -1,6 +1,5 @@
 ---
 title: What this note is about
-phase: 1
 date: 2026-12-22
 tags: bevel, shading
 summary: One line that tells you what is inside.

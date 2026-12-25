@@ -1,5 +1,5 @@
 (() => {
-  const data = window.SITE || { notes: [], sheets: [], models: [], phases: [] };
+  const data = window.SITE || { notes: [], sheets: [], models: [] };
   const $ = s => document.querySelector(s);
   const main = $('#main'), K = window.Keyboard;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,7 +9,7 @@
   const icon = n => `<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const day = d => d ? new Date(d + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-  const info = n => [n.phase && `Phase ${n.phase}`, day(n.date)].filter(Boolean).join(', ');
+  const info = n => day(n.date);
   const num = n => /^\d+$/.test(n || '') ? (+n).toLocaleString() : n;
   const empty = (t, p) => `<div class="empty"><p><b>${t}</b></p><p>${p}</p></div>`;
 
@@ -21,13 +21,6 @@
     const on = pins().includes(i.id);
     return `<li class="row" data-row="${esc(i.id)}"><span class="k">${g.keys ? K.kbd(i.k) : esc(i.k)}</span><span class="a">${esc(i.a)}</span><button type="button" class="pin" data-pin="${esc(i.id)}" aria-pressed="${on}" aria-label="Pin ${esc(i.k)}">${icon('pin')}</button></li>`;
   };
-
-  // Phases: an item counts as finished when a model folder has the same name.
-  const phases = data.phases.map(p => {
-    const items = p.items.map(([id, name, about]) => ({ id, name, about, model: data.models.find(m => m.slug === id) }));
-    return { ...p, items, done: items.filter(i => i.model).length };
-  });
-  const now = phases.find(p => p.done < p.items.length) || phases.at(-1);
 
   const noteList = notes => `<ul class="list">${notes.map(n => `<li><a href="#/notes/${n.slug}"><b>${esc(n.title)}</b><span>${esc(n.summary)}</span><small>${esc(info(n))}</small></a></li>`).join('')}</ul>`;
   const grid = models => `<ul class="grid">${models.map(m => `<li><a href="#/models/${m.slug}">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy">` : `<span class="noimg">${icon('models')}</span>`}<span class="cap2"><b>${esc(m.title)}</b><small>${esc([tris(m) && num(tris(m)) + ' triangles', m.minutes && m.minutes + ' min'].filter(Boolean).join(', ') || info(m))}</small></span></a></li>`).join('')}</ul>`;
@@ -102,15 +95,14 @@
   for (const ev of ['scroll', 'resize']) addEventListener(ev, () => tick ||= requestAnimationFrame(scrolled), { passive: true });
 
   function notes() {
-    const ph = [...new Set(data.notes.map(n => n.phase).filter(Boolean))].sort(), tags = [...new Set(data.notes.flatMap(n => (n.tags || '').split(',').map(t => t.trim()).filter(Boolean)))].sort();
+    const tags = [...new Set(data.notes.flatMap(n => (n.tags || '').split(',').map(t => t.trim()).filter(Boolean)))].sort();
     return `<div class="page-head"><h1>Notes</h1></div>${data.notes.length > 3 ? `<div class="filters"><label class="field"><span>Filter notes</span><input type="search" data-notes-q></label>
-      <label class="field"><span>Phase</span><select data-notes-phase><option value="">All phases</option>${ph.map(p => `<option value="${p}">Phase ${p}</option>`).join('')}</select></label>
       <label class="field"><span>Topic</span><select data-notes-tag><option value="">All topics</option>${tags.map(t => `<option>${esc(t)}</option>`).join('')}</select></label></div>` : ''}<div data-notes>${data.notes.length ? noteList(data.notes) : empty('No notes yet', 'Copy the template in content/notes to write the first one.')}</div>`;
   }
   function filterNotes() {
-    const ws = words($('[data-notes-q]').value), p = $('[data-notes-phase]').value, t = $('[data-notes-tag]').value;
-    const hit = data.notes.filter(n => (!p || n.phase === p) && (!t || (n.tags || '').split(',').some(x => x.trim() === t)) && ws.every(w => [n.title, n.summary, n.text].join(' ').toLowerCase().includes(w)));
-    $('[data-notes]').innerHTML = hit.length ? noteList(hit) : empty('No notes match', 'Try a shorter word or another phase.');
+    const ws = words($('[data-notes-q]').value), t = $('[data-notes-tag]').value;
+    const hit = data.notes.filter(n => (!t || (n.tags || '').split(',').some(x => x.trim() === t)) && ws.every(w => [n.title, n.summary, n.text].join(' ').toLowerCase().includes(w)));
+    $('[data-notes]').innerHTML = hit.length ? noteList(hit) : empty('No notes match', 'Try a shorter word or another topic.');
   }
   function note(n) {
     const i = data.notes.indexOf(n), newer = data.notes[i - 1], older = data.notes[i + 1];
@@ -136,13 +128,8 @@
     $('[data-none]').hidden = any;
   }
 
-  const phaseList = () => `<div class="phases">${phases.map(p => `<details><summary><span class="num">${p.n}</span><span class="pt"><b>${esc(p.title)}</b><small>${esc(p.about)}</small></span></summary>
-        <ul class="chips">${p.items.map(i => i.model ? `<li class="done"><a href="#/models/${i.id}">${esc(i.name)}<span class="sr"> (finished)</span></a></li>` : `<li>${esc(i.name)}</li>`).join('')}</ul></details>`).join('')}</div>`;
   function models() {
-    const by = phases.map(p => ({ p, list: data.models.filter(m => +m.phase === p.n) })).filter(x => x.list.length), rest = data.models.filter(m => !phases.some(p => +m.phase === p.n));
-    const nextUp = now?.items.find(i => !i.model);
-    return `<div class="page-head"><h1>Models</h1></div>${data.models.length ? by.map(x => `<h2>Phase ${x.p.n}: ${esc(x.p.title)}</h2>${grid(x.list)}`).join('') + (rest.length ? `${by.length ? '<h2>Earlier work</h2>' : ''}${grid(rest)}` : '') : empty('No models yet', `Finished models appear here with a 3D view and how I made each one.${nextUp ? ` Next up: ${esc(nextUp.name.toLowerCase())}.` : ''}`)}
-      <section class="plan"><h2>What I plan to model</h2>${phaseList()}</section>`;
+    return `<div class="page-head"><h1>Models</h1></div>${data.models.length ? grid(data.models) : empty('No models yet', 'Finished models appear here with a 3D view and how I made each one.')}`;
   }
   // A model's page: the model on top, then the story with text and pictures side by side, then the details as cards.
   function model(m) {
@@ -481,7 +468,7 @@ const y = b.getBoundingClientRect().top, box = $('[data-pinned]'), inBox = box.c
     else if (on('[data-cam]')) { const el = on('.view'), k = on('[data-cam]').dataset.cam; if (k === 'full') full(el); else live.get(el)?.then(v => k === 'reset' ? v?.reset() : v?.zoom(k === 'in' ? .8 : 1.25)); }
     else { const a = on('a[href^="#/"]'); if (a && a.getAttribute('href') === (location.hash || '#/')) visit(a.getAttribute('href')); }
   });
-  main.addEventListener('input', e => { if (e.target.matches('[data-sheet-q]')) filterSheet(); if (e.target.matches('[data-notes-q],[data-notes-phase],[data-notes-tag]')) filterNotes(); if (e.target.matches('[data-sheet-jump]')) $('#s-' + e.target.value).scrollIntoView(); });
+  main.addEventListener('input', e => { if (e.target.matches('[data-sheet-q]')) filterSheet(); if (e.target.matches('[data-notes-q],[data-notes-tag]')) filterNotes(); if (e.target.matches('[data-sheet-jump]')) $('#s-' + e.target.value).scrollIntoView(); });
   $('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
   addEventListener('hashchange', go);
   render();

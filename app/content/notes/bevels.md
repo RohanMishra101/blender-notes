@@ -1,6 +1,5 @@
 ---
 title: Bevels
-phase: 1
 date: 2026-12-23
 tags: bevel, modifiers, shading, crate
 summary: Small slanted edges catch the light and make a model look solid.

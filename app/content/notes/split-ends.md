@@ -1,6 +1,5 @@
 ---
 title: Cutting a split end
-phase: 1
 date: 2026-12-23
 tags: knife, connect, topology, crate
 summary: A V-shaped cut makes a board look broken for about 12 triangles.
