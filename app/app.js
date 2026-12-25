@@ -77,7 +77,7 @@
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story'), calm: calm.matches }))
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { cube: m.cube, title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, clickToZoom: inFeed(el), bare: !!el.closest('.story'), calm: calm.matches, start: () => el.closest('.play') && opening(el) }))
       .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (el.closest('.play')) queueMicrotask(() => follow('first')); if (!el.closest('.story')) el.querySelector('.square').innerHTML = `1 square = ${len(a.square)}<span class="hint">${inFeed(el) ? 'Click the model, then scroll to zoom' : 'Scroll to zoom'}</span>`; return a; })
       .catch(e => { console.warn(e); if (el.closest('.play')) { find3d(el.dataset.view).flat = true; go(); return null; } el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
@@ -192,6 +192,11 @@
   let beat = -1, change;
   const sideOf = b => narrow.matches ? 0 : +b.dataset.x;
   const ramp = (x, a, b) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  // The step whose text is on screen now, for the first picture of the 3D model.
+  function opening(view) {
+    const list = [...view.closest('.play').querySelectorAll('.beat')], n = Math.max(0, [...view.closest('.play').querySelectorAll('[data-dot]')].findIndex(x => x.hasAttribute('aria-current'))), b = list[n], m = find3d(view.dataset.view);
+    return [b.dataset.step ? m.stages.beats[b.dataset.step] : m.stages.intro, sideOf(b)];
+  }
   // Between two texts: the old one drifts up and fades, the model moves over and changes form halfway, then the new one fades in.
   function follow(first) {
     const play = $('.play'); if (!play) return;

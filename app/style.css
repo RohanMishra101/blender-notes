@@ -41,6 +41,8 @@ main{max-width:88rem;margin-inline:auto;padding:var(--pad) var(--pad) 4rem;min-w
 /* 3D view: a Blender-like viewport */
 .view{position:relative;overflow:hidden;background:var(--stage);color:var(--fg)}
 .view>img,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.view canvas{touch-action:pan-y;cursor:grab}.view canvas:active{cursor:grabbing}.view canvas:focus-visible{outline-offset:-4px}.live>img{visibility:hidden}
+/* The picture has the same size and place as the 3D model that takes over. */
+.view[data-view]>img{left:50%;right:auto;width:auto;max-width:none;aspect-ratio:4/3;transform:translateX(-50%)}.play .view:not(:fullscreen,.full)>img{left:63%}
 .view.full{position:fixed!important;inset:0;z-index:15;height:auto!important;margin:0!important;border-radius:0}.view.full .zoom{margin-bottom:env(safe-area-inset-bottom)}.view.full .modes{margin-top:env(safe-area-inset-top)}.side-info{padding-right:max(clamp(1.25rem,2.2vw,2rem),env(safe-area-inset-right))!important}html:has(.view.full){overflow:hidden}.view.full canvas,.view:fullscreen canvas{touch-action:none}
 .modes kbd{margin-left:.5rem;font-size:.72rem;color:var(--muted)}.modes [aria-pressed=true] kbd{background:none;border-color:currentColor;color:inherit}@media (hover:none),(max-width:48rem){.modes kbd{display:none}}
 .view .modes,.zoom,.square{position:absolute;z-index:1}.modes{top:1rem;left:1rem}.zoom{top:1rem;right:1rem;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -59,6 +61,7 @@ main.p-home{padding:0;max-width:none}
 main.p-story{max-width:none;padding:0 0 5rem;--screen:calc(100svh - var(--nav))}
 .stage .view,.hero .view{position:absolute;inset:0;background:none}.stage{position:sticky;top:var(--nav);height:var(--screen)}.hero{position:relative;height:calc(var(--screen) - 11.5rem);min-height:20rem}
 .story .view:fullscreen,.story .view.full{background:var(--bg)}.story .zoom{background:none;border:0}.story .zoom button+button{border:0}.story .zoom button{border-radius:var(--r)}.story .view:not(:fullscreen,.full) :is([data-cam=in],[data-cam=out]){display:none}
+.play .live>img{transition:visibility 0s .25s}.play .view canvas{animation:arrive-only .25s ease both}.told-now .view[data-view]>img{opacity:0}
 /* The buttons belong to the finished model, so they are away during the steps. */
 .play .modes,.play .zoom{transition:opacity .3s,visibility .3s}.told-now .view:not(:fullscreen,.full) :is(.modes,.zoom){opacity:0;visibility:hidden}
 .view.full{inset:0!important}
@@ -177,7 +180,7 @@ dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);c
   .hero{height:58svh;min-height:17rem}.p-story{overflow-x:clip}
   .step,.step:nth-child(even){grid-template-columns:minmax(0,1fr);gap:.75rem}.step:nth-child(even) .fig{order:0}
   /* Phones: the model keeps the upper half, the text passes below it. */
-  .stage{z-index:2;height:50svh;background:var(--bg)}.beats{margin-top:0}.beat,.beat.intro{min-height:80svh;align-items:center;padding:1.5rem var(--pad)}.beat.far{justify-content:flex-start}.beat>*{width:100%}.beat.intro{min-height:40svh;align-items:flex-start}
+  .stage{z-index:2;height:50svh;background:var(--bg)}.beats{margin-top:0}.beat,.beat.intro{min-height:80svh;align-items:center;padding:1.5rem var(--pad)}.beat.far{justify-content:flex-start}.beat>*{width:100%}.beat.intro{min-height:40svh;align-items:flex-start}.play .view:not(:fullscreen,.full)>img{left:50%}
   .find-foot{display:none}
   .zoom{top:auto;bottom:.75rem;right:.75rem;flex-direction:row}.zoom button+button{border-top:0;border-left:1px solid var(--line)}.modes{top:.75rem;left:.75rem}
 }

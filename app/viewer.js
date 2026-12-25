@@ -33,8 +33,9 @@ async function wireFrom(url, count) {
 }
 
 // bare: only the model, with no floor or grid. It zooms only in full screen.
+// start: gives the step and the side to begin with, so the first picture is already in the right place.
 // model: { glb, wire, details, turn } or { cube: true }
-export async function mount(host, model, { mode = 'final', clickToZoom = false, bare = false, calm = false, onready } = {}) {
+export async function mount(host, model, { mode = 'final', clickToZoom = false, bare = false, calm = false, start, onready } = {}) {
   const { renderer, env } = shared(), canvas = document.createElement('canvas'), paper = canvas.getContext('2d');
   canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', `3D model: ${model.title}. Arrow keys turn it${bare ? '. In full screen, plus and minus zoom' : ', plus and minus zoom'}.`);
@@ -152,6 +153,7 @@ export async function mount(host, model, { mode = 'final', clickToZoom = false, 
   // Shaders are prepared in the background, so the page does not freeze. The picture stays until then.
   await renderer.compileAsync(scene, camera).catch(() => {});
   if (dead) return null;
+  const from = steps && start?.(); if (from) { size(); steps.go(...from, true); cancelAnimationFrame(queued); queued = 0; }
   ready = true; host.append(canvas); size(); sizer.observe(host); draw();
   onready?.(api);
   return api;
