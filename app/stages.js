@@ -151,6 +151,8 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
       if (there?.from[0] === b && there.from[2] === x && way === k) return;
       if (there?.from[0] !== b || there.from[2] !== x) there = pose(b, b.states[0], x); way = k; ask();
     },
+    // Lays the surface flat, or puts it back on the model.
+    unfold(flat) { if (!beat) return; const s = flat ? beat.states.findLast(o => o.unfold) : beat.states.find(o => !o.unfold); if (!s) return; clearTimeout(timer); free = false; own = null; state(s, calm); ask(); },
     // Dragging takes over the turning until the next step.
     held() { free = true; spin = speed.a = speed.e = 0; },
     grip(on) { gripped = on; },
@@ -172,7 +174,7 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
         cam.at.set(glide(cam.at.x, at.x, 'i'), glide(cam.at.y, at.y, 'j'), glide(cam.at.z, at.z, 'k')); jump = false;
       }
       if (wipe) { wipe.t = Math.min(1, wipe.t + dt / .9); const h = lowest + (highest - lowest) * ease(wipe.t); cuts[layer].normal.set(0, -1, 0); cuts[layer].constant = h; cuts[wipe.from].normal.set(0, 1, 0); cuts[wipe.from].constant = -h; if (wipe.t === 1) settle(); busy = shape = true; }
-      if (val.unfold !== goal.unfold) { const d = goal.unfold - val.unfold, s = dt / (d > 0 ? 2.2 : .8); val.unfold = Math.abs(d) <= s ? goal.unfold : val.unfold + Math.sign(d) * s; fold(val.unfold); busy = shape = true; }
+      if (val.unfold !== goal.unfold) { const d = goal.unfold - val.unfold, s = dt / (d > 0 ? 2.2 : wipe ? .8 : 1.6); val.unfold = Math.abs(d) <= s ? goal.unfold : val.unfold + Math.sign(d) * s; fold(val.unfold); busy = shape = true; }
       if (val.rims !== goal.rims) { const d = goal.rims - val.rims, s = dt / .7; val.rims = Math.abs(d) <= s ? goal.rims : val.rims + Math.sign(d) * s; busy = true; }
       shine.opacity = ease(val.rims); shine.visible = val.rims > 0;
       if (P.visible) for (const q of parts) {

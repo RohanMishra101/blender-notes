@@ -57,7 +57,7 @@ main.p-story{max-width:none;padding:0 0 5rem;--screen:calc(100svh - var(--nav))}
 /* The buttons belong to the finished model, so they are away during the steps. */
 .play .modes,.play .zoom{transition:opacity .3s,visibility .3s}.told-now .view:not(:fullscreen,.full) :is(.modes,.zoom){opacity:0;visibility:hidden}
 .view.full{inset:0!important}
-.beats{position:relative;z-index:1;margin-top:calc(var(--screen)*-1);pointer-events:none}.beats :is(a,h1,h2,h3,p,li){pointer-events:auto}
+.beats{position:relative;z-index:1;margin-top:calc(var(--screen)*-1);pointer-events:none}.beats :is(a,button,h1,h2,h3,p,li){pointer-events:auto}.flip{margin-top:1.3rem}
 .beat{display:flex;align-items:center;min-height:calc(var(--screen)*1.1);padding:0 max(var(--pad),calc((100% - 92rem)/2))}.beat.far{justify-content:flex-end}.beat.intro{align-items:flex-end;min-height:var(--screen);padding-bottom:clamp(1.5rem,6vh,4rem)}
 .beat>*{width:min(27rem,33vw)}.beat h2{margin:0 0 1.6rem;font-size:1.1rem;color:var(--muted);font-weight:500}
 .beat h3{display:flex;gap:.6rem;margin:0 0 .7rem;font-size:clamp(1.5rem,1.1rem + 1.3vw,2.2rem);line-height:1.12;letter-spacing:-.02em}.beat .n{color:var(--accent)}.beat p{margin:0;font-size:1.13rem;line-height:1.65}

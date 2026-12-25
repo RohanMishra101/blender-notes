@@ -112,6 +112,9 @@
   function models() {
     return `<div class="page-head"><h1>Models</h1></div>${data.models.length ? grid(data.models) : empty('No models yet', 'Finished models appear here with a 3D view and how I made each one.')}`;
   }
+  // On the UV step the reader can switch between the flat layout and the model.
+  const flip = `<div class="flip seg" role="group" aria-label="Show the UVs">${[['flat', 'Flat'], ['model', 'On the model']].map(([id, t]) => `<button type="button" data-uv="${id}" aria-pressed="${id === 'flat'}">${t}</button>`).join('')}</div>`;
+  const press = b => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
   // A model's page: the model on top, then the story with text and pictures side by side, then the details as cards.
   function model(m) {
     const d = m.details, ns = notesOf(m), us = uses(m), sec = (t, body) => body ? `<section class="part"><h2>${t}</h2>${body}</section>` : '';
@@ -157,7 +160,7 @@
     ]) : cards([card('Triangles', num(tris(m)))]);
     const head = `<header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}</header>`;
     return `<div class="story">${beats.length ? `<div class="play"><div class="stage">${stage(m, true)}<nav class="dots" aria-label="Parts of the model">${[m.title, ...beats.map(b => b.name)].map((t, i) => `<button type="button" data-dot="${i}" aria-label="${esc(t)}"><span>${esc(t)}</span></button>`).join('')}</nav></div><div class="beats"><section class="beat intro" data-x=".13">${head}</section>
-      ${beats.map((b, i) => `<section class="beat${i % 2 ? ' far' : ''}" data-x="${i % 2 ? -.17 : .17}" ${m.stages.beats[i] ? `data-step="${i}"` : ''}><div class="words">${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${b.html}</div></section>`).join('')}</div></div>` : `<div class="hero">${stage(m, true)}</div>`}<div class="tale">
+      ${beats.map((b, i) => `<section class="beat${i % 2 ? ' far' : ''}" data-x="${i % 2 ? -.17 : .17}" ${m.stages.beats[i] ? `data-step="${i}"` : ''}><div class="words">${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${b.html}${m.stages.beats[i]?.states.some(s => s.unfold) ? flip : ''}</div></section>`).join('')}</div></div>` : `<div class="hero">${stage(m, true)}</div>`}<div class="tale">
       ${beats.length ? '' : head}
       ${doc.innerHTML.trim() ? `<article class="told">${doc.innerHTML}</article>` : ''}
       ${sec('The model in numbers', facts)}
@@ -211,7 +214,7 @@
       const aim = () => v.toward(!calm.matches && near && t ? stepOf(near) : null, near ? sideOf(near) : 0, n === i ? k : 1 - k);
       if (n === beat && !first) return n === shown && aim();
       // A step that is only passed on a fast scroll does not start.
-      beat = n; clearTimeout(change); change = setTimeout(() => { shown = n; v.stage(stepOf(list[n]), sideOf(list[n]), !!first); follow(); }, first ? 0 : 40);
+      beat = n; clearTimeout(change); change = setTimeout(() => { shown = n; const f = list[n].querySelector('[data-uv=flat]'); if (f) press(f); v.stage(stepOf(list[n]), sideOf(list[n]), !!first); follow(); }, first ? 0 : 40);
     });
   }
   let shown = -1;
@@ -456,7 +459,8 @@ const y = b.getBoundingClientRect().top, box = $('[data-pinned]'), inBox = box.c
       if (inBox) (box.querySelector('[data-pin]') || $('[data-sheet-q]')).focus(); else scrollBy({ top: b.getBoundingClientRect().top - y, behavior: 'instant' });
     } else if (on('[data-jump]')) $('#s-' + on('[data-jump]').dataset.jump).scrollIntoView();
     else if (on('[data-h]')) main.querySelectorAll('.prose h2')[on('[data-h]').dataset.h].scrollIntoView();
-    else if (on('[data-mode3d]')) { const b = on('[data-mode3d]'); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); live.get(b.closest('.view'))?.then(v => v?.mode(b.dataset.mode3d)); }
+    else if (on('[data-uv]')) { const b = on('[data-uv]'); press(b); live.get($('.play .view'))?.then(v => v?.unfold(b.dataset.uv === 'flat')); }
+    else if (on('[data-mode3d]')) { const b = on('[data-mode3d]'); press(b); live.get(b.closest('.view'))?.then(v => v?.mode(b.dataset.mode3d)); }
     else if (on('[data-cam]')) { const el = on('.view'), k = on('[data-cam]').dataset.cam; if (k === 'full') full(el); else live.get(el)?.then(v => k === 'reset' ? v?.reset() : v?.zoom(k === 'in' ? .8 : 1.25)); }
     else { const a = on('a[href^="#/"]'); if (a && a.getAttribute('href') === (location.hash || '#/')) visit(a.getAttribute('href')); }
   });

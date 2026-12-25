@@ -119,6 +119,7 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
     unzoom() { cam.z = 1; ask(); },
     stage(b, x, snap) { coast = null; steps?.go(b, x, snap); },
     toward(b, x, k) { if (b && k && !down.size) coast = null; steps?.toward(b, x, k); },
+    unfold(flat) { coast = null; steps?.unfold(flat); },
     reset() { Object.assign(cam, home); ask(); },
     mode(m) { for (const o of meshes) o.material = m === 'final' ? o.userData.own : clay; lines.visible = m === 'topology'; ask(); },
     theme() { grid.material.color = new T.Color(css(host, '--grid')); ink.color = new T.Color(css(host, '--wire')); steps?.theme(css(host, '--bg'), css(host, '--fg')); ask(); },

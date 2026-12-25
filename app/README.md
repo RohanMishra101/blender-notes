@@ -41,7 +41,7 @@ The model stays in place while the text from `model.md` scrolls past, and change
 | `layer` | `parts`, `drawing`, `uv` or `final` |
 | `focus` | Names of parts, or of groups from `sets`. Everything else dims. `nails@up` means only those on top |
 | `out` | How far parts slide out of the model, by name or group. The first match counts, and `.*` is all the rest |
-| `mark`, `rims`, `unfold` | Color the parts in focus, light up the edges of the `rims` parts, lay the surface flat as UVs |
+| `mark`, `rims`, `unfold` | Color the parts in focus, light up the edges of the `rims` parts, lay the surface flat as UVs. A step with `unfold` gets a button to switch between flat and on the model |
 
 At the top of the file, `skip` names parts that are never shown, `rims` the parts whose edges can light up, and `sideways` those that never move up or down. The camera moves back by itself when something would not fit on the screen. A `## Reference` section in `model.md` shows above the reference drawings.
 
