@@ -26,7 +26,7 @@ tags: hard surface, wood, metal, stylized, bevel, UV, texture
    ![Bevels](stages/bevels.webp)
 7. **All 32 parts.** Each one is its own shape. Together they are joined into one object.
    ![The separate planks](stages/apart.webp) ![One object](stages/bevels.webp)
-8. **UVs.** Each plank is laid flat as one strip. The bands are unfolded like a paper model.
+8. **UVs.** Each plank is laid flat as one strip. The bands are straight strips too, so the squares stay even all the way around.
    ![The checker test: squares stay square](stages/checker.webp) ![The UV layout](stages/uv-layout.webp)
 9. **Textures.** Three images add the wood grain and knots: color, normal, and roughness with metallic.
    ![Plain colors](stages/bevels.webp) ![With the three images](stages/painted.webp)

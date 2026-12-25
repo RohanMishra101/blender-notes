@@ -1,7 +1,7 @@
 ---
 title: UV unwrapping
 date: 2026-12-23
-tags: UV, seam, unwrap, island, texel density, crate
+tags: UV, seam, unwrap, island, texel density, checker, crate, barrel
 summary: Lay the surface flat so an image can fit on it.
 ---
 
@@ -31,9 +31,23 @@ An image is flat and a model is not. Unwrapping cuts the model along chosen edge
 - On sharp edges, where a small color change does not show
 - Around the ends of a board, so its long sides stay in one strip
 
+## What makes a UV map good
+1. **Same detail everywhere.** The squares of a checker image have the same size on every part you can see. Parts nobody sees may be smaller.
+2. **Little stretch.** Squares look square.
+3. **Straight strips.** Long pieces, such as boards and bands, lie straight in the image. Lines painted on them then stay straight.
+4. **No overlaps.** Two pieces share a place only when they should look the same.
+5. **Some space between pieces,** so colors do not leak.
+
+## Curved or straight?
+A band around a barrel leans inward, so it becomes an arc when it is laid flat, like a paper cup. An arc has no stretch, but the image runs slanted across it. Making it straight adds a little stretch, about 5% on the front of the band and more on its narrow rims. For a band that is the better choice.
+
+![The same barrel with curved and with straight bands](../images/uv-bands.webp)
+
+In Blender: select the middle face of the strip and make it a rectangle, select the rest of the strip with it last, then press `U` and choose Follow Active Quads.
+
 ## What the crate does
 - Every board lies left to right, so the wood grain runs one way. Rotate was turned off when packing.
-- Nails get nearly twice the sharpness, because they are tiny.
+- Nails have the same sharpness as the boards. Twice as much looked uneven in the checker test.
 - The dark core behind the planks gets very little space. Only slivers of it show.
 - Pieces are 16 pixels apart on a 2048 image, so colors do not leak between them.
 
@@ -43,7 +57,9 @@ Put a checker image on the model.
 | You see | It means |
 |---|---|
 | Square squares | Good |
-| Long or slanted squares | Stretching. Add a seam |
+| Long squares | Stretching. Add a seam |
+| Slanted squares on a strip | The strip is curved in the UV map. Make it straight |
+| Squares cut off at an edge | Normal. That is where a piece ends |
 | Squares of different sizes | Uneven sharpness. Average the island scale |
 
 ## Watch out for

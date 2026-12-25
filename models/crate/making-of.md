@@ -80,7 +80,7 @@ Unwrapping lays the surface flat so an image can fit on it, like opening a cardb
 **How it was laid out**
 
 - The wood grain runs left to right in the image for every board, so grain can be painted in one direction.
-- All wood has about the same sharpness. Nails get nearly twice as much, because they are so small.
+- Everything you can see has the same sharpness, also the nails. At first the nails had twice as much and were stretched. That was fixed on 25 December 2026 with `nail_uvs.py` and `nail_bake.py` in `making_of`; the boards did not move.
 - Pieces are 16 px apart on a 2048 px image, so colors do not leak between them.
 
 **Checks**
@@ -91,7 +91,7 @@ Unwrapping lays the surface flat so an image can fit on it, like opening a cardb
 | Flipped faces | None |
 | Average stretch | 1.01 (1.00 is perfect) |
 | Surface stretched by more than 20% | 1% |
-| Image space used | 64% |
+| Image space used | 61% |
 
 A checker image shows problems quickly. The squares should look square and be the same size on every board. The arrows show the grain direction.
 

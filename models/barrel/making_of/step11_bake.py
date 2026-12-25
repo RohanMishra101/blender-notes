@@ -14,6 +14,8 @@ def material(metal, what, target):
     def img(f, data):
         t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(W + LOOK + f, check_existing=True)
         if data: t.image.colorspace_settings.name = 'Non-Color'
+        if 'painted' in o.data.uv_layers:                     # after step 12 the painted images still belong to the first layout
+            v = N.new('ShaderNodeUVMap'); v.uv_map = 'painted'; L(v.outputs[0], t.inputs[0])
         return t.outputs[0]
     if what == 'normal':
         n = N.new('ShaderNodeBump'); n.inputs['Distance'].default_value = .004
