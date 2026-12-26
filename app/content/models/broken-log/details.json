@@ -1,0 +1,63 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  3.185,
+  0.887,
+  0.906
+ ],
+ "mesh": {
+  "verts": 229,
+  "edges": 475,
+  "faces": 258,
+  "tris": 386,
+  "quads": 128,
+  "triangles": 130,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 199,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    3.185,
+    0.887,
+    0.906
+   ],
+   "faces": 258,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "log_d_wood_basecolor.png",
+   "use": [
+    "Wood"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/broken-log-wood.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 229,
+  "edges": 475
+ },
+ "seasons": {
+  "summer": 386,
+  "snow": 508
+ }
+}

@@ -69,7 +69,8 @@ function build() {
     const drawn = has('references') || !page.base ? dir : at('content/models', page.base);
     const refs = list(path.join(drawn, 'references')).filter(f => /\.(webp|png|jpe?g)$/i.test(f)).map(f => web(path.join(drawn, 'references', f)));
     return { ...page, image: image && file(image), model: glb && file(glb), wire: has('wire.bin') ? file('wire.bin') : undefined, details, refs,
-      stages: has('stages/stages.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'stages/stages.json'), 'utf8')) : undefined, parts: has('stages/parts.glb') ? file('stages/parts.glb') : undefined };
+      stages: has('stages/stages.json') ? JSON.parse(fs.readFileSync(path.join(dir, 'stages/stages.json'), 'utf8')) : undefined, parts: has('stages/parts.glb') ? file('stages/parts.glb') : undefined,
+      seasons: has('seasons') ? Object.fromEntries(list(path.join(dir, 'seasons')).filter(f => f.endsWith('.glb')).map(f => [f.slice(0, -4), file('seasons/' + f)])) : undefined };
   }).sort(byDate);
   const sheets = list(at('content/cheatsheet')).filter(f => f.endsWith('.md')).sort().map(f => sheet(at('content/cheatsheet', f)));
   fs.writeFileSync(at('data.js'), 'window.SITE = ' + JSON.stringify({ notes, sheets, models }).replace(/</g, '\\u003c') + ';\n');

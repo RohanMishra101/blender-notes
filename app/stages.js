@@ -16,9 +16,9 @@ function creases(geo, matrix) {
 }
 
 // final: the finished model's group. Returns { go, tick, theme, stop }.
-export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball, box, cam, ask, calm, lens }) {
+export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball, box, cam, ask, calm, lens, strip }) {
   const R = ball.radius, sets = spec.sets || {}, open = { normal: new T.Vector3(0, -1, 0), constant: 1e6 };
-  const cuts = {}, layers = {}, add = (id, group, mats) => { cuts[id] = { normal: open.normal.clone(), constant: 1e6 }; mats.forEach(m => { m.clippingPlanes = [cuts[id]]; }); layers[id] = group; if (group.parent !== scene) scene.add(group); group.visible = false; };
+  const cuts = {}, layers = {}, add = (id, group, mats) => { cuts[id] = { normal: open.normal.clone(), constant: 1e6, clone() { return this; } }; mats.forEach(m => { m.clippingPlanes = [cuts[id]]; }); layers[id] = group; if (group.parent !== scene) scene.add(group); group.visible = false; };
   add('final', final, finalMats);
 
   // Finds parts by name or group. "nails@up" means only those on top.
@@ -65,7 +65,7 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
 
 
   // The finished surface with a checker image, able to unfold into its UV layout.
-  const U = new T.Group(), folds = [], uvMeshes = meshes.filter(m => m.geometry.attributes.uv), img = document.createElement('canvas'); img.width = img.height = 32;
+  const U = new T.Group(), folds = [], uvMeshes = meshes.filter(m => m.geometry.attributes.uv && !m.userData.card), img = document.createElement('canvas'); img.width = img.height = 32;
   { const c = img.getContext('2d'); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { c.fillStyle = (x + y) % 2 ? '#efeade' : '#3b78a3'; c.fillRect(x, y, 1, 1); } }
   const Tex = scene.environment.constructor, check = new Tex(img); check.colorSpace = 'srgb'; check.magFilter = check.minFilter = 1003; check.generateMipmaps = false; check.needsUpdate = true;
   const tile = new T.MeshStandardMaterial({ map: check, roughness: .9, side: 2 }), fa = (spec.unfoldTurn ?? 0) * RAD, fwd = new T.Vector3(Math.sin(fa), 0, Math.cos(fa)), right = new T.Vector3(Math.cos(fa), 0, -Math.sin(fa)), S = R * 1.62;
@@ -128,6 +128,7 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
   }
   function state(s, snap) {
     const next = s.layer || beat.layer || 'parts', fresh = next === 'parts' && layer !== 'parts';
+    if (next === 'final') strip?.(!!s.bare);
     goal.unfold = s.unfold || 0; goal.rims = s.rims ? 1 : 0;
     // After another layer the whole model appears first, then its parts move.
     if (fresh) arrange({}, 0, true);
@@ -158,6 +159,8 @@ export function direct({ spec, partsScene, scene, final, finalMats, meshes, ball
     grip(on) { gripped = on; },
     // Shows each form for a moment, so it can be prepared.
     forms: () => Object.values(layers).map(g => on => { if (on) { for (const o of Object.values(layers)) o.visible = o === g; shine.visible = true; } else { settle(); shine.visible = val.rims > 0; } }),
+    // True while only the finished model is on screen.
+    finished: () => layer === 'final' && !wipe,
     stop() { clearTimeout(timer); },
     theme(paper, ink) { sheet.emissive.set(paper); pen.color.set(ink); ghost.set(paper).lerp(new T.Color(ink), .07); parts.forEach(shade); },
     // Moves everything a little. Returns true while something still has to move.

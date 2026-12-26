@@ -25,6 +25,9 @@
   const noteList = notes => `<ul class="list">${notes.map(n => `<li><a href="#/notes/${n.slug}"><b>${esc(n.title)}</b><span>${esc(n.summary)}</span><small>${esc(info(n))}</small></a></li>`).join('')}</ul>`;
   const grid = models => `<ul class="grid">${models.map(m => `<li><a href="#/models/${m.slug}">${m.image ? `<img src="${esc(m.image)}" alt="" loading="lazy">` : `<span class="noimg">${icon('models')}</span>`}<span class="cap2"><b>${esc(m.title)}</b><small>${esc([tris(m) && num(tris(m)) + ' triangles', m.minutes && m.minutes + ' min'].filter(Boolean).join(', ') || info(m))}</small></span></a></li>`).join('')}</ul>`;
 
+  // Models with a `group` in model.md stand under their own heading.
+  const shelves = models => { const names = [...new Set(models.map(m => m.group || ''))]; if (names.length < 2) return grid(models); const order = ['', 'Round trees', 'Tall trees', 'Pine trees', 'Palm trees', 'Dead trees', 'Stumps', 'Fallen logs'], at = n => order.indexOf(n) < 0 ? 99 : order.indexOf(n); return names.sort((a, b) => at(a) - at(b)).map(n => `<h2 class="shelf">${esc(n || 'Props')}</h2>${grid(models.filter(m => (m.group || '') === n))}`).join(''); };
+
   // Models: facts come from details.json, which tools/add-model.mjs reads out of the .blend file.
   const tris = m => String(m.details?.mesh.tris ?? m.tris ?? '');
   const csv = s => (s || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -63,7 +66,7 @@
   function wake(el) {
     if (live.has(el)) return;
     const m = find3d(el.dataset.view);
-    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, bare: !!el.closest('.story'), calm: calm.matches, gone: () => live.get(el) !== v, start: () => el.closest('.play') && opening(el) }))
+    const v = (engine ||= import('./viewer.js')).then(E => live.get(el) !== v ? null : E.mount(el, { title: m.title, glb: m.model, wire: m.wire, details: m.details, turn: m.turn ? +m.turn : undefined, seasons: m.seasons, season: m.season, ...(staged(m) && el.closest('.play') ? { stages: m.stages, parts: m.parts } : {}) }, { mode: el.querySelector('[aria-pressed=true]').dataset.mode3d, bare: !!el.closest('.story'), calm: calm.matches, gone: () => live.get(el) !== v, start: () => el.closest('.play') && opening(el) }))
       .then(a => { if (!a) return null; if (live.get(el) !== v) { a.dispose(); return null; } el.classList.add('live'); if (el.closest('.play')) queueMicrotask(() => follow('first')); return a; })
       .catch(e => { console.warn(e); if (el.closest('.play')) { find3d(el.dataset.view).flat = true; go(); return null; } el.querySelector('.square').textContent = 'The 3D view could not start here.'; return null; });
     live.set(el, v);
@@ -110,11 +113,18 @@
   }
 
   function models() {
-    return `<div class="page-head"><h1>Models</h1></div>${data.models.length ? grid(data.models) : empty('No models yet', 'Finished models appear here with a 3D view and how I made each one.')}`;
+    return `<div class="page-head"><h1>Models</h1></div>${data.models.length ? shelves(data.models) : empty('No models yet', 'Finished models appear here with a 3D view and how I made each one.')}`;
   }
   // On the UV step the reader can switch between the flat layout and the model.
   const flip = `<div class="flip seg" role="group" aria-label="Show the UVs">${[['flat', 'Flat'], ['model', 'On the model']].map(([id, t]) => `<button type="button" data-uv="${id}" aria-pressed="${id === 'flat'}">${t}</button>`).join('')}</div>`;
   const press = b => b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  // A tree in several seasons. The buttons stand at the start of the page and on the season step, and always show the same choice.
+  const seasonsOf = m => m.seasons && Object.keys(m.seasons).length ? ['spring', 'summer', 'autumn', 'winter', 'snow'].filter(s => s === 'summer' || m.seasons[s]) : [];
+  const seasonBar = m => seasonsOf(m).length ? `<div class="seasons seg" role="group" aria-label="Season">${seasonsOf(m).map(s => `<button type="button" data-season="${s}" aria-pressed="${s === (m.season || 'summer')}">${s.charAt(0).toUpperCase() + s.slice(1)}</button>`).join('')}</div>` : '';
+  function season(b) {
+    const m = data.models.find(x => x.slug === $('.view[data-view]')?.dataset.view); if (!m) return; const id = m.season = b.dataset.season, mark = s => main.querySelectorAll('[data-season]').forEach(x => x.setAttribute('aria-pressed', x.dataset.season === s)); mark(id);
+    live.get($('.view[data-view]'))?.then(v => v?.season(id)).then(ok => { if (ok === false && m.season === id) { m.season = 'summer'; mark('summer'); } });
+  }
   // A model's page: the model on top, then the story with text and pictures side by side, then the details as cards.
   function model(m) {
     const d = m.details, ns = notesOf(m), us = uses(m), sec = (t, body) => body ? `<section class="part"><h2>${t}</h2>${body}</section>` : '';
@@ -152,15 +162,16 @@
     const checks = d?.checks && [d.checks.open && plural(d.checks.open, 'open edge'), d.checks.shared && `${plural(d.checks.shared, 'edge')} shared by more than two faces`, d.checks.loose && plural(d.checks.loose, 'loose edge')].filter(Boolean).join(', ');
     const mats = d?.materials.filter(x => x.name !== 'No material') || [], ms = d ? mods(d) : [];
     const facts = d ? cards([
-      card('Size', dims(d.size), 'Width, depth, height'), card('Triangles', num(tris(m)), 'What a game draws'),
+      card('Size', dims(d.size), 'Width, depth, height'), card('Triangles', num(tris(m)), d.seasons && Object.keys(d.seasons).length > 1 ? `In summer. ${Object.entries(d.seasons).filter(([s]) => s !== 'summer').map(([s, n]) => `${s.charAt(0).toUpperCase() + s.slice(1)}: ${n.toLocaleString()}`).join(', ')}` : 'What a game draws'),
+      card('Far away', d.far && `${d.far.toLocaleString()} triangles`, 'A simpler version for the distance'),
       card('Topology', `${d.mesh.faces.toLocaleString()} faces`, `${faces(d)}. ${d.mesh.verts.toLocaleString()} points, ${d.mesh.edges.toLocaleString()} edges${checks ? `, ${checks}` : ''}.`),
       card('Bevels', bevel(m), [...new Set(ms.map(x => esc(`${x.name}: ${x.text}`)))].join('<br>')),
       card('Shading', d.smooth === 0 ? 'Flat' : d.smooth === 1 ? 'Smooth' : d.smooth != null && `${Math.round(d.smooth * 100)}% smooth`, plural(d.objects.length, 'separate part')),
       card(mats.length > 1 ? 'Materials' : 'Material', mats.map(x => `${x.color ? `<i style="background:${esc(x.color)}"></i>` : ''}${esc(x.name.replace(/_/g, ' '))}`).join('<br>'), mats.length === 1 && mats[0].color === null ? 'Color from a texture' : '')
     ]) : cards([card('Triangles', num(tris(m)))]);
-    const head = `<header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}</header>`;
+    const head = `<header><a class="back" href="#/models">All models</a><h1>${esc(m.title)}</h1><p class="meta">${esc([info(m), m.minutes && `${m.minutes} minutes`].filter(Boolean).join(', '))}</p>${m.about ? `<p class="lead">${esc(m.about)}</p>` : ''}${can3d(m) ? seasonBar(m) : ''}</header>`;
     return `<div class="story">${beats.length ? `<div class="play"><div class="stage">${stage(m, true)}<nav class="dots" aria-label="Parts of the model">${[m.title, ...beats.map(b => b.name)].map((t, i) => `<button type="button" data-dot="${i}" aria-label="${esc(t)}"><span>${esc(t)}</span></button>`).join('')}</nav></div><div class="beats"><section class="beat intro" data-x=".13">${head}</section>
-      ${beats.map((b, i) => `<section class="beat${i % 2 ? ' far' : ''}" data-x="${i % 2 ? -.17 : .17}" ${m.stages.beats[i] ? `data-step="${i}"` : ''}><div class="words">${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${b.html}${m.stages.beats[i]?.states.some(s => s.unfold) ? flip : ''}</div></section>`).join('')}</div></div>` : `<div class="hero">${stage(m, true)}</div>`}<div class="tale">
+      ${beats.map((b, i) => `<section class="beat${i % 2 ? ' far' : ''}" data-x="${i % 2 ? -.17 : .17}" ${m.stages.beats[i] ? `data-step="${i}"` : ''}><div class="words">${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${b.html}${m.stages.beats[i]?.states.some(s => s.unfold) ? flip : ''}${m.stages.beats[i]?.seasons ? seasonBar(m) : ''}</div></section>`).join('')}</div></div>` : `<div class="hero">${stage(m, true)}</div>`}<div class="tale">
       ${beats.length ? '' : head}
       ${doc.innerHTML.trim() ? `<article class="told">${doc.innerHTML}</article>` : ''}
       ${sec('The model in numbers', facts)}
@@ -460,6 +471,7 @@ const y = b.getBoundingClientRect().top, box = $('[data-pinned]'), inBox = box.c
     } else if (on('[data-jump]')) $('#s-' + on('[data-jump]').dataset.jump).scrollIntoView();
     else if (on('[data-h]')) main.querySelectorAll('.prose h2')[on('[data-h]').dataset.h].scrollIntoView();
     else if (on('[data-uv]')) { const b = on('[data-uv]'); press(b); live.get($('.play .view'))?.then(v => v?.unfold(b.dataset.uv === 'flat')); }
+    else if (on('[data-season]')) season(on('[data-season]'));
     else if (on('[data-mode3d]')) { const b = on('[data-mode3d]'); press(b); live.get(b.closest('.view'))?.then(v => v?.mode(b.dataset.mode3d)); }
     else if (on('[data-cam]')) { const el = on('.view'), k = on('[data-cam]').dataset.cam; if (k === 'full') full(el); else live.get(el)?.then(v => k === 'reset' ? v?.reset() : v?.zoom(k === 'in' ? .8 : 1.25)); }
     else { const a = on('a[href^="#/"]'); if (a && a.getAttribute('href') === (location.hash || '#/')) visit(a.getAttribute('href')); }

@@ -1,0 +1,63 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  1.129,
+  1.073,
+  0.575
+ ],
+ "mesh": {
+  "verts": 260,
+  "edges": 485,
+  "faces": 232,
+  "tris": 415,
+  "quads": 183,
+  "triangles": 49,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 216,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    1.129,
+    1.073,
+    0.575
+   ],
+   "faces": 232,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "stump_a_wood_basecolor.png",
+   "use": [
+    "Wood"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "textures/cut-stump-wood.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 260,
+  "edges": 485
+ },
+ "seasons": {
+  "summer": 415,
+  "snow": 734
+ }
+}

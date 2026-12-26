@@ -1,0 +1,89 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  2.566,
+  2.499,
+  6.291
+ ],
+ "mesh": {
+  "verts": 2142,
+  "edges": 2603,
+  "faces": 918,
+  "tris": 1472,
+  "quads": 554,
+  "triangles": 364,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 485,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    1.077,
+    0.992,
+    2.305
+   ],
+   "faces": 155,
+   "modifiers": []
+  },
+  {
+   "name": "Leaves",
+   "size": [
+    2.566,
+    2.499,
+    5.767
+   ],
+   "faces": 763,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  },
+  {
+   "name": "Leaves"
+  }
+ ],
+ "textures": [
+  {
+   "name": "tall_tree_c_wood_basecolor.png",
+   "use": [
+    "Bark"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/poplar-wood.webp"
+  },
+  {
+   "name": "leaf_clump_round",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/leaf_clump_round.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 2142,
+  "edges": 2603
+ },
+ "seasons": {
+  "summer": 1472,
+  "spring": 1664,
+  "autumn": 1564,
+  "winter": 1107
+ }
+}

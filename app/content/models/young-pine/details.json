@@ -1,0 +1,87 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  1.765,
+  1.744,
+  2.181
+ ],
+ "mesh": {
+  "verts": 2027,
+  "edges": 2528,
+  "faces": 931,
+  "tris": 1403,
+  "quads": 472,
+  "triangles": 459,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 368,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    0.568,
+    0.582,
+    1.601
+   ],
+   "faces": 86,
+   "modifiers": []
+  },
+  {
+   "name": "Leaves",
+   "size": [
+    1.765,
+    1.744,
+    2.152
+   ],
+   "faces": 845,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  },
+  {
+   "name": "Leaves"
+  }
+ ],
+ "textures": [
+  {
+   "name": "pine_tree_d_wood_basecolor.png",
+   "use": [
+    "Bark"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "textures/young-pine-wood.webp"
+  },
+  {
+   "name": "needle_clump",
+   "use": [
+    "Needle picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/needle_clump.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 2027,
+  "edges": 2528
+ },
+ "seasons": {
+  "summer": 1403,
+  "snow": 1744
+ }
+}

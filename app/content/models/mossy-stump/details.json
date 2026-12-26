@@ -1,0 +1,63 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  1.394,
+  1.33,
+  1.05
+ ],
+ "mesh": {
+  "verts": 251,
+  "edges": 459,
+  "faces": 221,
+  "tris": 382,
+  "quads": 161,
+  "triangles": 60,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 190,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    1.394,
+    1.33,
+    1.05
+   ],
+   "faces": 221,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "stump_d_wood_basecolor.png",
+   "use": [
+    "Wood"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "textures/mossy-stump-wood.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 251,
+  "edges": 459
+ },
+ "seasons": {
+  "summer": 382,
+  "snow": 632
+ }
+}

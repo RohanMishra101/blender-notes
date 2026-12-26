@@ -32,9 +32,45 @@ async function wireFrom(url, count) {
   return g;
 }
 
+// Trees. The colors and the light of leaves, blossoms and snow are stored in the model. Here the leaf picture is added, and a soft wind that bends every surface.
+const pictures = new Map(), picture = name => { if (!pictures.has(name)) pictures.set(name, fetch(`content/leaves/${name}.webp`).then(r => { if (!r.ok) throw new Error(`${name}: ${r.status}`); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).catch(e => { pictures.delete(name); throw e; })); return pictures.get(name); };
+const WIND = `#include <begin_vertex>
+  { float t = windTime * .6283, h = clamp(position.y / 4.3, 0., 1.), x = h * h * windSway * (sin(t * 2.) * .8 + .2), y = 0., z = 0.;
+  #ifdef LEAFY
+    float own = _wind.x * 6.2832, wave = t * 3. - position.x * 1.5 - position.y * .7, a = .06 * _wind.z * clamp((position.y - 1.5) * .5, 0., 1.), f = .018 * _wind.y, s = f * sin(t * 5. + own);
+    x += sin(wave) * a + s; y = cos(wave) * a * .6 + s; z = -f * sin(t * 6. + own * 1.7);
+  #endif
+  transformed += windPower * vec3(x, y, z); }`;
+const FLOWER = `float grey = texture2D(map, vMapUv).r, tone = (vColor.y - .5) * 2. * flowerRange + grey * 3.1 - 2.1;
+  vec3 flower = mix(mix(flowerColors[0], flowerColors[1], clamp(tone * 2., 0., 1.)), flowerColors[2], clamp(tone * 2. - 1., 0., 1.));
+  diffuseColor.rgb = (grey < .6 ? flowerColors[3] : flower) * vColor.x * 2.;`;
+async function grow(tree, Texture, air) {
+  const work = []; let windy = false;
+  tree.traverse(o => {
+    const m = o.material, u = m?.userData; if (!u?.kind) return;
+    m.color.setScalar(u.kind === 'wood' ? .84 : 2);
+    const leafy = !!o.geometry.attributes._wind, sway = u.sway; if (sway) windy = true;
+    if (u.kind === 'cards') {
+      o.userData.card = true; m.alphaTest = .4; m.alphaToCoverage = true;
+      // Soft leaf edges: the edge pixels mix with what is behind them.
+      Object.assign(m, { blending: 5, blendSrc: 204, blendDst: 205, blendSrcAlpha: 201, blendDstAlpha: 205 });
+      work.push(picture(u.picture).then(img => { const t = new Texture(img); t.flipY = false; t.generateMipmaps = true; t.magFilter = 1006; t.minFilter = 1008; t.anisotropy = 4; t.needsUpdate = true; m.map = t; }));
+    }
+    if (sway || u.colors) {
+      m.defines = { ...m.defines, ...(leafy ? { LEAFY: 1 } : {}) };
+      m.onBeforeCompile = s => {
+        if (sway) { Object.assign(s.uniforms, air, { windSway: { value: sway } }); s.vertexShader = `uniform float windTime, windPower, windSway;\n${leafy ? 'attribute vec3 _wind;\n' : ''}` + s.vertexShader.replace('#include <begin_vertex>', WIND); }
+        if (u.colors) { Object.assign(s.uniforms, { flowerColors: { value: u.colors.map(c => new T.Vector3(...c)) }, flowerRange: { value: u.difference } }); s.fragmentShader = 'uniform vec3 flowerColors[4]; uniform float flowerRange;\n' + s.fragmentShader.replace('#include <color_fragment>', FLOWER); }
+      };
+      m.customProgramCacheKey = () => `tree${sway ? 1 : 0}${leafy ? 1 : 0}${u.colors ? 1 : 0}`;
+    }
+  });
+  await Promise.all(work); return windy;
+}
+
 // bare: only the model, with no floor or grid. It zooms only in full screen.
 // start: gives the step and the side to begin with, so the first picture is already in the right place.
-// model: { glb, wire, details, turn }
+// model: { glb, wire, details, turn, seasons: { autumn: url }, season }
 export async function mount(host, model, { mode = 'final', bare = false, calm = false, start, gone = () => false, onready } = {}) {
   const mine = shared(), { renderer, env } = mine, canvas = renderer.domElement, me = {};
   const dress = () => { mine.owner = me; canvas.tabIndex = 0; canvas.setAttribute('role', 'img');
@@ -55,14 +91,15 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
   const sizer = new ResizeObserver(() => size());
 
   const clay = new T.MeshStandardMaterial({ color: '#b9b6b0', roughness: .8, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-  let wire = null;
+  let wire = null, windy = false; const air = { windTime: { value: 0 }, windPower: { value: 0 } };
   try {
     const [gltf, w] = await Promise.all([bytes(model.glb).then(b => new T.GLTFLoader().parseAsync(b, '')), model.wire && model.details?.wire ? wireFrom(model.wire, model.details.wire) : null]);
-    root.add(gltf.scene); wire = w;
+    root.add(gltf.scene); wire = w; windy = await grow(gltf.scene, env.constructor, air);
   } catch (e) { dispose(); throw e; }
   if (dead) return null;
   root.updateMatrixWorld(true); root.traverse(o => { o.matrixAutoUpdate = false; });
-  const meshes = []; root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; meshes.push(o); } });
+  const collect = from => { const list = []; from.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.own = o.material; list.push(o); } }); return list; };
+  const meshes = collect(root);
 
   const lines = new T.Group(), ink = new T.LineBasicMaterial(); lines.visible = false; scene.add(lines);
   if (wire) lines.add(new T.LineSegments(wire, ink));
@@ -87,7 +124,7 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
   Object.assign(key.shadow.camera, { left: -R * 1.6, right: R * 1.6, top: R * 1.6, bottom: -R * 1.6, near: R * .1, far: R * 10 });
 
   // If this computer cannot keep up while things move, the picture gets fewer pixels. It is sharp again as soon as it rests.
-  let W = 0, H = 0, quality = 1, last = 0, pace = 0, count = 0, before = 0, settled = false;
+  let W = 0, H = 0, idle = false, blown = 0, slow = 0, look = mode, quality = 1, last = 0, pace = 0, count = 0, before = 0, settled = false;
   const pixels = q => { const w = Math.round(W * q), h = Math.round(H * q); if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false); };
   function keepUp(now) {
     const gap = now - last; last = now; if (gap <= 0 || gap > 120) { count = 0; return; }
@@ -96,10 +133,16 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
     else if (pace > 22 && quality > .55) { before = pace; quality -= .2; count = 0; }
     else before = 0;
   }
+  // Leaves move only on the finished model. When nothing else happens, 30 pictures a second are enough.
+  // A computer that cannot do that shows the tree standing still.
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), blowing = () => windy && !calm && !still.matches && slow < 25 && look === 'final' && (!steps || steps.finished());
   const draw = now => {
     queued = 0; if (dead || mine.owner !== me) return;
-    if (now) keepUp(now);
-    pixels(now ? quality : 1); clearTimeout(rest); if (now && quality < 1) rest = setTimeout(() => { if (!queued) draw(); }, 160);
+    if (idle && now && now - blown < 30) { queued = requestAnimationFrame(draw); return; }
+    if (idle && now) slow = now - blown > 75 && now - blown < 1000 ? slow + 1 : Math.max(0, slow - 1);
+    if (windy) { const n = now ?? performance.now(), dt = Math.min(.1, (n - blown) / 1000); blown = n; const on = blowing(); air.windPower.value = on ? Math.min(1, air.windPower.value + dt * .8) : look === 'final' ? Math.max(0, air.windPower.value - dt * 1.4) : 0; if (air.windPower.value) air.windTime.value = (air.windTime.value + dt) % 1000; }
+    if (now && !idle) keepUp(now);
+    pixels(now && !idle ? quality : 1); clearTimeout(rest); if (now && !idle && quality < 1) rest = setTimeout(() => { if (!queued) draw(); }, 160);
     if (coast) { const n = now ?? performance.now(), dt = Math.min(.05, (n - coast.t) / 1000); coast.t = n; turn(coast.x * dt, coast.y * dt); const k = Math.exp(-dt * 4.2); coast.x *= k; coast.y *= k; if (Math.hypot(coast.x, coast.y) < .03) coast = null; }
     const move = steps?.tick(now ?? performance.now()); if (move?.shape) key.shadow.needsUpdate = true; if (move?.busy) queued = requestAnimationFrame(draw);
     const d = R / Math.sin(FOV / 2 * RAD) * Math.max(1.1, 1.04 / camera.aspect) * cam.z * cam.s, eye = ball.center.clone().add(cam.at);
@@ -108,11 +151,17 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
     const off = document.fullscreenElement === host || host.classList.contains('full') ? 0 : cam.x; camera.setViewOffset(W, H, -off * W, 0, W, H);
     grid.visible = floor.visible = !bare && cam.e > -.02;
     renderer.render(scene, camera);
+    idle = false; if (!queued && blowing()) { idle = true; queued = requestAnimationFrame(draw); }
   };
-  const ask = () => { queued ||= requestAnimationFrame(draw); };
+  const ask = () => { idle = false; queued ||= requestAnimationFrame(draw); };
   function size() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; const k = Math.min(devicePixelRatio, 2), x = Math.round(w * k), y = Math.round(h * k); if (W === x && H === y) return; W = x; H = y; camera.aspect = w / h; if (ready) { cancelAnimationFrame(queued); draw(); } }
   const turn = (x, y) => { cam.a -= x; cam.e = Math.max(-1.45, Math.min(1.5, cam.e + y)); steps?.held(); ask(); };
   const canZoom = () => !bare || document.fullscreenElement === host || host.classList.contains('full');
+  const looks = new Map([['summer', { root: root.children[0], meshes, lines, windy }]]); let worn = looks.get('summer'), wish = 'summer';
+  function wear(id) { worn = looks.get(id); for (const s of looks.values()) s.root.visible = s === worn; windy = worn.windy; api.mode(look); return true; }
+  // bareWood: a step shows the wood without its leaves.
+  let bareWood = false;
+  function dressUp() { for (const s of looks.values()) for (const o of s.meshes) { o.material = look === 'final' ? o.userData.own : clay; o.visible = (look === 'final' || !o.userData.card) && !(bareWood && o.userData.own.userData.kind && o.userData.own.userData.kind !== 'wood'); } key.shadow.needsUpdate = true; }
   const api = {
     dispose, square: cell,
     zoom(f) { if (!canZoom()) return; cam.z = Math.max(.25, Math.min(2.5, cam.z * f)); ask(); },
@@ -121,7 +170,19 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
     toward(b, x, k) { if (b && k && !down.size) coast = null; steps?.toward(b, x, k); },
     unfold(flat) { coast = null; steps?.unfold(flat); },
     reset() { Object.assign(cam, home); ask(); },
-    mode(m) { for (const o of meshes) o.material = m === 'final' ? o.userData.own : clay; lines.visible = m === 'topology'; ask(); },
+    mode(m) { look = m; for (const s of looks.values()) s.lines.visible = m === 'topology' && s === worn; dressUp(); ask(); },
+    // Another season is another model in the same place. It is downloaded when it is asked for.
+    async season(id) {
+      wish = id;
+      if (!looks.has(id)) {
+        const g = await bytes(model.seasons[id]).then(b => new T.GLTFLoader().parseAsync(b, '')).catch(() => null); if (dead || !g || looks.has(id)) return looks.has(id) && wish === id && !dead ? wear(id) : false;
+        const blows = await grow(g.scene, env.constructor, air).catch(() => null); if (dead || blows === null) return false;
+        g.scene.updateMatrixWorld(true); g.scene.traverse(o => { o.matrixAutoUpdate = false; }); const list = collect(g.scene), net = new T.Group(); g.scene.visible = false; root.add(g.scene); net.visible = false; lines.parent.add(net);
+        for (const m of list) { m.userData.own.clippingPlanes = meshes[0].userData.own.clippingPlanes; const l = new T.LineSegments(new T.WireframeGeometry(m.geometry), ink); net.add(l); }
+        looks.set(id, { root: g.scene, meshes: list, lines: net, windy: blows }); g.scene.visible = true; await renderer.compileAsync(g.scene, camera, scene).catch(() => {}); g.scene.visible = false; if (dead) return false;
+      }
+      return wish === id && wear(id);
+    },
     theme() { grid.material.color = new T.Color(css(host, '--grid')); ink.color = new T.Color(css(host, '--wire')); steps?.theme(css(host, '--bg'), css(host, '--fg')); ask(); },
     angle: () => cam.a / RAD, level: () => cam.z
   };
@@ -148,7 +209,7 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
   if (model.stages) {
     const [S, p] = await Promise.all([import('./stages.js'), model.parts ? bytes(model.parts).then(b => new T.GLTFLoader().parseAsync(b, '')) : null]); if (dead) return null;
     const final = new T.Group(); scene.add(final); final.add(root, lines); renderer.localClippingEnabled = true;
-    steps = S.direct({ spec: model.stages, partsScene: p?.scene, scene, final, finalMats: [...meshes.map(m => m.userData.own), clay, ink], meshes, ball, box, cam, ask, calm, lens: () => ({ tan: Math.tan(FOV / 2 * RAD), aspect: camera.aspect, base: R / Math.sin(FOV / 2 * RAD) * Math.max(1.1, 1.04 / camera.aspect) }) });
+    steps = S.direct({ spec: model.stages, partsScene: p?.scene, scene, final, finalMats: [...meshes.map(m => m.userData.own), clay, ink], meshes: meshes.filter(m => !m.userData.card), ball, box, cam, ask, calm, strip: on => { if (bareWood !== on) { bareWood = on; dressUp(); } }, lens: () => ({ tan: Math.tan(FOV / 2 * RAD), aspect: camera.aspect, base: R / Math.sin(FOV / 2 * RAD) * Math.max(1.1, 1.04 / camera.aspect) }) });
   }
   size(); api.theme(); api.mode(mode); cancelAnimationFrame(queued); queued = 0;
   // Shaders are prepared in the background, so the page does not freeze. The picture stays until then.
@@ -161,12 +222,13 @@ export async function mount(host, model, { mode = 'final', bare = false, calm = 
   dress(); ready = true; host.append(canvas); pixels(1); size(); sizer.observe(host); draw();
   // Every other form is drawn once while nothing moves, and painted over at once. So the first scroll does not wait for the graphics card.
   const forms = steps?.forms() || [];
+  if (model.season && model.season !== 'summer') api.season(model.season);
   const later = first === scene ? Promise.resolve() : renderer.compileAsync(scene, camera).catch(() => {});
   later.then(function prepare() {
     if (!forms.length || dead) return;
     rest2 = setTimeout(() => {
       if (dead || mine.owner !== me) return;
-      if (!queued && !down.size) { const show = forms.shift(); show(true); renderer.render(scene, camera); show(false); key.shadow.needsUpdate = true; draw(); }
+      if ((!queued || idle) && !down.size) { cancelAnimationFrame(queued); queued = 0; const show = forms.shift(); show(true); renderer.render(scene, camera); show(false); key.shadow.needsUpdate = true; draw(); }
       prepare();
     }, 120);
   });

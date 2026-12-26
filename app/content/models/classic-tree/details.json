@@ -1,0 +1,89 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  4.39,
+  3.913,
+  4.675
+ ],
+ "mesh": {
+  "verts": 4114,
+  "edges": 4719,
+  "faces": 1550,
+  "tris": 2611,
+  "quads": 1061,
+  "triangles": 489,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 412,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    1.987,
+    1.557,
+    2.49
+   ],
+   "faces": 174,
+   "modifiers": []
+  },
+  {
+   "name": "Leaves",
+   "size": [
+    4.39,
+    3.913,
+    3.173
+   ],
+   "faces": 1376,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  },
+  {
+   "name": "Leaves"
+  }
+ ],
+ "textures": [
+  {
+   "name": "round_tree_a_wood_basecolor.png",
+   "use": [
+    "Bark"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/classic-tree-wood.webp"
+  },
+  {
+   "name": "leaf_clump_round",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/leaf_clump_round.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 4114,
+  "edges": 4719
+ },
+ "seasons": {
+  "summer": 2611,
+  "spring": 2658,
+  "autumn": 2568,
+  "winter": 1215
+ }
+}

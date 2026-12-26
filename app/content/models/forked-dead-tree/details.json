@@ -1,0 +1,63 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  3.04,
+  1.485,
+  3.72
+ ],
+ "mesh": {
+  "verts": 342,
+  "edges": 631,
+  "faces": 299,
+  "tris": 534,
+  "quads": 235,
+  "triangles": 64,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 344,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    3.04,
+    1.485,
+    3.72
+   ],
+   "faces": 299,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "dead_tree_a_wood_basecolor.png",
+   "use": [
+    "Bark"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/forked-dead-tree-wood.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 342,
+  "edges": 631
+ },
+ "seasons": {
+  "summer": 534,
+  "snow": 1111
+ }
+}

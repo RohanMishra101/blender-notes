@@ -24,8 +24,9 @@ Run step 3 again after changing the `.blend`. Your words in `model.md` stay. Obj
 | `bevels` | `Yes, 6 mm on 22 boards`, for bevels that were applied and no longer show as modifiers |
 | `turn` | `-30`, the starting angle in degrees |
 | `base` | `barrel`, for a new version of another model. Its reference drawings are shown |
+| `group` | `Round trees`, the heading it stands under. Models without one stand under Props |
 
-The Models page lists them, newest `date` first. Home is empty for now.
+The Models page lists them, newest `date` first in each group. Home is empty for now.
 
 ## A model's page
 The model stays in place while the text from `model.md` scrolls past, and changes form for each step. One scroll, swipe or arrow key goes to the next step. The details follow as cards.
@@ -44,6 +45,15 @@ The model stays in place while the text from `model.md` scrolls past, and change
 | `mark`, `rims`, `unfold` | Color the parts in focus, light up the edges of the `rims` parts, lay the surface flat as UVs. A step with `unfold` gets a button to switch between flat and on the model |
 
 At the top of the file, `skip` names parts that are never shown, `rims` the parts whose edges can light up, and `sideways` those that never move up or down. The camera moves back by itself when something would not fit on the screen. A `## Reference` section in `model.md` shows above the reference drawings.
+
+## Trees
+Trees have leaves, seasons and wind, so they have their own tools in `models/trees/making_of/`:
+
+1. `app_pages.py list` gives the names. `export_app.py`, run by Blender, writes the 3D files, the cover and the numbers of one tree.
+2. `app_pages.py write` writes the words, the steps and the drawings. The words of all trees are in that file, not in `model.md`.
+
+- `<name>.glb` is the summer tree, `seasons/` holds the others. A step with `"seasons": true` in `stages.json` gets the season buttons. `"bare": true` shows the wood without leaves.
+- The leaf pictures in `content/leaves/` are grey and shared by all trees. The colors are stored in the models. `viewer.js` joins the two and adds the wind.
 
 ## Add other things
 | What | Where |

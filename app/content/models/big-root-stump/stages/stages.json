@@ -1,0 +1,135 @@
+{
+ "sets": {
+  "trunk": [
+   "trunk",
+   "small_trunk",
+   "small_half",
+   "splinters"
+  ],
+  "roots": [
+   "root_\\d+"
+  ],
+  "details": [
+   "broken_branch",
+   "dead_branch.*",
+   "old_twig",
+   "small_branch",
+   "knot_hole",
+   "small_knot",
+   "owl_hole",
+   ".*mushroom.*",
+   "wood_chip",
+   "coconut",
+   ".*dry_leaf.*"
+  ]
+ },
+ "sideways": "root_\\d+|bough.*|.*flame.*",
+ "unfoldTurn": 0,
+ "intro": {
+  "turn": 28,
+  "up": 26,
+  "states": [
+   {
+    "layer": "final"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "turn": 28,
+   "up": 24,
+   "states": [
+    {
+     "layer": "drawing"
+    }
+   ]
+  },
+  {
+   "turn": 34,
+   "up": 30,
+   "states": [
+    {
+     "focus": "trunk"
+    }
+   ]
+  },
+  {
+   "turn": 18,
+   "up": 30,
+   "states": [
+    {
+     "focus": "roots",
+     "out": {
+      "roots": 0.3
+     }
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "up": 24,
+   "states": [
+    {
+     "focus": "details",
+     "mark": true
+    }
+   ]
+  },
+  {
+   "turn": 40,
+   "up": 32,
+   "states": [
+    {
+     "out": {
+      "trunk": 0,
+      "small_trunk": 0.3,
+      "small_half": 0.4,
+      "splinters": 0.4,
+      "roots": 0.45,
+      "details": 0.75,
+      "branches": 0.6,
+      "leaves": 0.55
+     }
+    }
+   ]
+  },
+  {
+   "layer": "uv",
+   "every": 1.5,
+   "states": [
+    {
+     "turn": 28
+    },
+    {
+     "unfold": 1,
+     "turn": 0,
+     "up": 0
+    }
+   ]
+  },
+  {
+   "up": 28,
+   "every": 1.5,
+   "states": [
+    {
+     "layer": "uv",
+     "turn": 40
+    },
+    {
+     "layer": "final",
+     "turn": 24
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 26,
+   "seasons": true,
+   "states": [
+    {
+     "layer": "final"
+    }
+   ]
+  }
+ ]
+}

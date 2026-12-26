@@ -1,0 +1,160 @@
+{
+ "sets": {
+  "trunk": [
+   "trunk",
+   "small_trunk",
+   "small_half",
+   "splinters"
+  ],
+  "roots": [
+   "root_\\d+"
+  ],
+  "details": [
+   "broken_branch",
+   "dead_branch.*",
+   "old_twig",
+   "small_branch",
+   "knot_hole",
+   "small_knot",
+   "owl_hole",
+   ".*mushroom.*",
+   "wood_chip",
+   "coconut",
+   ".*dry_leaf.*"
+  ],
+  "leaves": [
+   ".*ball.*",
+   "leaf_mass_\\d+",
+   "bough.*",
+   "tip",
+   ".*cloud.*",
+   ".*flame.*",
+   "body",
+   "(small_tree_)?(young_)?leaf_\\d+",
+   "sprout.*"
+  ]
+ },
+ "sideways": "root_\\d+|bough.*|.*flame.*",
+ "unfoldTurn": 0,
+ "intro": {
+  "turn": 28,
+  "up": 14,
+  "states": [
+   {
+    "layer": "final"
+   }
+  ]
+ },
+ "beats": [
+  {
+   "turn": 28,
+   "up": 12,
+   "states": [
+    {
+     "layer": "drawing"
+    }
+   ]
+  },
+  {
+   "turn": 34,
+   "up": 18,
+   "states": [
+    {
+     "focus": "trunk roots"
+    }
+   ]
+  },
+  {
+   "turn": 8,
+   "up": 12,
+   "states": [
+    {
+     "focus": "details",
+     "mark": true
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 16,
+   "states": [
+    {
+     "focus": "leaves",
+     "out": {
+      "leaves": 0.22
+     }
+    }
+   ]
+  },
+  {
+   "turn": 40,
+   "up": 20,
+   "states": [
+    {
+     "out": {
+      "trunk": 0,
+      "small_trunk": 0.3,
+      "small_half": 0.4,
+      "splinters": 0.4,
+      "roots": 0.45,
+      "details": 0.75,
+      "branches": 0.6,
+      "leaves": 0.55
+     }
+    }
+   ]
+  },
+  {
+   "layer": "uv",
+   "every": 1.5,
+   "states": [
+    {
+     "turn": 28
+    },
+    {
+     "unfold": 1,
+     "turn": 0,
+     "up": 0
+    }
+   ]
+  },
+  {
+   "up": 16,
+   "every": 1.5,
+   "states": [
+    {
+     "layer": "uv",
+     "turn": 40
+    },
+    {
+     "layer": "final",
+     "turn": 24,
+     "bare": true
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 14,
+   "every": 1.1,
+   "states": [
+    {
+     "focus": "leaves"
+    },
+    {
+     "layer": "final"
+    }
+   ]
+  },
+  {
+   "turn": 28,
+   "up": 14,
+   "seasons": true,
+   "states": [
+    {
+     "layer": "final"
+    }
+   ]
+  }
+ ]
+}

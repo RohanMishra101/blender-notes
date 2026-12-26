@@ -1,0 +1,63 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  2.389,
+  0.833,
+  0.779
+ ],
+ "mesh": {
+  "verts": 164,
+  "edges": 326,
+  "faces": 168,
+  "tris": 291,
+  "quads": 123,
+  "triangles": 45,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 155,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    2.389,
+    0.833,
+    0.779
+   ],
+   "faces": 168,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  }
+ ],
+ "textures": [
+  {
+   "name": "log_a_wood_basecolor.png",
+   "use": [
+    "Wood"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/plain-log-wood.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 164,
+  "edges": 326
+ },
+ "seasons": {
+  "summer": 291,
+  "snow": 384
+ }
+}

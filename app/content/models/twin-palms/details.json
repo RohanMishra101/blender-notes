@@ -1,0 +1,163 @@
+{
+ "blender": "5.2.0 LTS",
+ "size": [
+  5.305,
+  3.002,
+  4.68
+ ],
+ "mesh": {
+  "verts": 4072,
+  "edges": 4783,
+  "faces": 1628,
+  "tris": 2713,
+  "quads": 1085,
+  "triangles": 543,
+  "ngons": 0
+ },
+ "smooth": 0.0,
+ "far": 528,
+ "objects": [
+  {
+   "name": "Wood",
+   "size": [
+    2.765,
+    0.901,
+    3.912
+   ],
+   "faces": 718,
+   "modifiers": []
+  },
+  {
+   "name": "Leaves",
+   "size": [
+    5.305,
+    3.002,
+    3.611
+   ],
+   "faces": 910,
+   "modifiers": []
+  }
+ ],
+ "materials": [
+  {
+   "name": "Wood",
+   "color": null
+  },
+  {
+   "name": "Leaves"
+  }
+ ],
+ "textures": [
+  {
+   "name": "palm_tree_c_wood_basecolor.png",
+   "use": [
+    "Bark"
+   ],
+   "size": [
+    2048,
+    2048
+   ],
+   "file": "textures/twin-palms-wood.webp"
+  },
+  {
+   "name": "palm_leaf",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_leaf.webp"
+  },
+  {
+   "name": "palm_tree_c_back",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_back.webp"
+  },
+  {
+   "name": "palm_tree_c_front",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_front.webp"
+  },
+  {
+   "name": "palm_tree_c_left",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_left.webp"
+  },
+  {
+   "name": "palm_tree_c_light_wood_basecolor",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_light_wood_basecolor.webp"
+  },
+  {
+   "name": "palm_tree_c_right",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_right.webp"
+  },
+  {
+   "name": "palm_tree_c_top",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_top.webp"
+  },
+  {
+   "name": "palm_tree_c_wood_basecolor",
+   "use": [
+    "Leaf picture"
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "file": "../../leaves/palm_tree_c_wood_basecolor.webp"
+  }
+ ],
+ "uv": {
+  "objects": 1,
+  "of": 1,
+  "file": "uv.svg"
+ },
+ "wire": {
+  "verts": 4072,
+  "edges": 4783
+ },
+ "seasons": {
+  "summer": 2713
+ }
+}
